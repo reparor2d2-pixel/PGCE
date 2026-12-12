@@ -145,6 +145,8 @@
     .btn-warning:hover { background: var(--warning); color: #fff; }
     .btn-danger { background: var(--danger-soft); color: var(--danger); border-color: rgba(185, 28, 28, 0.3); }
     .btn-danger:hover { background: var(--danger); color: #fff; }
+    .btn-acta { background: #722437; color: #ffffff; border-color: #722437; }
+    .btn-acta:hover { background: #8c2d44; border-color: #8c2d44; color: #ffffff; }
     .btn-sm { padding: 0.3rem 0.55rem; font-size: 0.76rem; }
 
     main.container {
@@ -251,6 +253,12 @@
       display: inline-block; font-size: 0.69rem; padding: 0.12rem 0.45rem;
       border-radius: 4px; background: var(--accent-soft); color: var(--accent);
       margin: 0.12rem 0.15rem 0 0; font-weight: 700;
+    }
+    .efem-badge {
+      display: inline-block; font-size: 0.69rem; padding: 0.12rem 0.45rem;
+      border-radius: 4px; background: var(--info-soft); color: var(--info);
+      border: 1px solid rgba(3, 105, 161, 0.28);
+      margin-top: 0.22rem; font-weight: 700;
     }
     .valor-badge {
       display: inline-block; font-size: 0.7rem; padding: 0.12rem 0.45rem;
@@ -376,6 +384,20 @@
       border-radius: var(--radius-md); padding: 0.95rem;
       display: flex; flex-direction: column; gap: 0.55rem;
     }
+    .diff-card {
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid #2563eb;
+      border-radius: 6px;
+      padding: 0.55rem 0.7rem;
+      margin-bottom: 0.45rem;
+      font-size: 0.8rem;
+    }
+    .diff-card.is-delete { border-left-color: #b91c1c; background: #fef2f2; }
+    .diff-old { color: #b91c1c; text-decoration: line-through; }
+    .diff-new { color: #15803d; font-weight: 700; }
+
     .export-card {
       border: 1px solid var(--border); border-radius: var(--radius-md);
       padding: 0.95rem; background: var(--bg-subtle);
@@ -442,7 +464,7 @@
       <button type="button" id="btnRulesCenter" class="btn-primary" style="background:#0f766e; border-color:#0f766e;" title="Reglas operativas permanentes del colegio para Alfred y Helena">
         📜 Reglas Agentes
       </button>
-      <button type="button" id="btnCopilot" class="btn-accent" title="Alfred: Agente Creador y Planificador PGCE 2027">
+      <button type="button" id="btnCopilot" class="btn-accent" title="Alfred: Agente Creador, Efemérides Mineduc y Modificador de Calendario">
         🎩 Alfred (Creador)
       </button>
       <button type="button" id="btnSecretaria" class="btn-warning" title="Helena: Secretaria Virtual y Agente Fiscalizadora 24/7">
@@ -543,6 +565,7 @@
         </select>
         <select id="filterEstado">
           <option value="">Todos los Estados</option>
+          <option value="EFEMERIDE">📅 Solo Efemérides Mineduc</option>
           <option value="BRECHA">⚠️ Solo Brechas de Evidencia</option>
           <option value="PERMANENTE">🔄 Rutinas Permanentes (Mar-Dic)</option>
           <option value="Planificada">Planificada</option>
@@ -1037,15 +1060,16 @@
     </div>
   </dialog>
 
-  <!-- MODAL 4: ALFRED — AGENTE CREADOR Y PLANIFICADOR PGCE 2027 -->
+  <!-- MODAL 4: ALFRED — AGENTE CREADOR, EFEMÉRIDES MINEDUC Y MODIFICACIONES DE CALENDARIO -->
   <dialog id="copilotModal">
     <div class="modal-header">
-      <h2>🎩 Alfred — Agente Creador y Planificador PGCE 2027 (Ley N° 21.809)</h2>
+      <h2>🎩 Alfred — Agente Creador, Efemérides y Modificador de Calendario PGCE 2027</h2>
       <button type="button" class="btn-sm" onclick="document.getElementById('copilotModal').close()">✕</button>
     </div>
 
     <div class="modal-body">
 
+      <!-- MATRIZ OFICIAL -->
       <div class="copilot-box" style="background: var(--warning-soft); border-color: rgba(180, 83, 9, 0.35);">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
           <strong style="color: var(--warning);">🏛️ Matriz Oficial PGCE 2027 NSM (18 Acciones • 7 Ejes • Art. 16 D)</strong>
@@ -1061,9 +1085,57 @@
         </div>
       </div>
 
+      <!-- SECCIÓN NUEVA: CARGAR EFEMÉRIDES DEL MINISTERIO (.JSON) SIN MODIFICAR LO EXISTENTE -->
+      <div class="copilot-box" style="background: var(--info-soft); border-color: rgba(3, 105, 161, 0.35);">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+          <strong style="color: var(--info);">📅 1. Cargar Efemérides del Ministerio (.JSON) — Sin Modificar Tu Plan Actual</strong>
+          <span class="badge-normativa" style="background: #fff; color: var(--info);">100% Aditivo (No Destructivo)</span>
+        </div>
+        <p style="font-size: 0.81rem; color: var(--text-muted);">
+          Sube tu archivo <code>.json</code> con las fechas del Ministerio (Mineduc) o pégalo abajo. Alfred las convertirá en actividades oficiales y las <strong>sumará sin tocar ni interrumpir</strong> ninguna actividad ya planificada.
+        </p>
+
+        <div style="display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center;">
+          <input type="file" id="efemeridesJsonFileInput" accept=".json,application/json" class="hidden" />
+          <button type="button" id="btnUploadEfemeridesJson" class="btn-info btn-sm">📂 Subir Archivo .JSON de Efemérides</button>
+          <button type="button" id="btnLoadSampleEfemeridesJson" class="btn-sm">📋 Ver / Cargar Ejemplo .JSON</button>
+          <button type="button" id="btnClearEfemeridesJson" class="btn-sm">🧹 Limpiar</button>
+          <span id="efemeridesFileNameLabel" style="font-size: 0.75rem; color: var(--text-muted);"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="efemeridesJsonInput">Contenido JSON de Efemérides Ministeriales</label>
+          <textarea id="efemeridesJsonInput" rows="4" style="font-family: var(--font-mono); font-size: 0.77rem;" placeholder='Pega aquí tu JSON o usa el botón "📂 Subir Archivo .JSON de Efemérides" arriba...'></textarea>
+        </div>
+
+        <div class="checkbox-group">
+          <label><input type="checkbox" id="efemeridesKeepExactDates" checked /> Respetar fechas exactas dadas por el Ministerio en el .JSON</label>
+          <label><input type="checkbox" id="efemeridesMoveWeekends" checked /> Si una efeméride cae sábado o domingo, mover al lunes hábil</label>
+        </div>
+
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+          <button type="button" id="btnProcessEfemeridesAuto" class="btn-primary btn-sm">🎩 Preparar Efemérides con Alfred (Automático)</button>
+          <button type="button" id="btnProcessEfemeridesAI" class="btn-accent btn-sm">✨ Enriquecer Efemérides con Alfred IA</button>
+        </div>
+      </div>
+
+      <!-- PREVISUALIZACIÓN SEGURA DE EFEMÉRIDES (SOLO SUMAR, NUNCA REEMPLAZA) -->
+      <div id="efemeridesPreviewBox" class="generated-card-preview hidden" style="background: var(--info-soft); border-color: rgba(3, 105, 161, 0.45);">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+          <strong style="color: var(--info);" id="efemeridesPreviewTitle">📅 Efemérides listas para sumar:</strong>
+          <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+            <button type="button" id="btnAppendEfemeridesOnly" class="btn-success btn-sm">➕ Sumar al Plan (Sin tocar lo existente)</button>
+            <button type="button" id="btnAppendEfemeridesAndCalendar" class="btn-primary btn-sm">📅 Sumar al Plan y Agendar en Google Calendar</button>
+          </div>
+        </div>
+        <div id="efemeridesProtectedNotice" style="font-size: 0.77rem; color: var(--success); font-weight: 700;"></div>
+        <div id="efemeridesPreviewList" style="font-size: 0.8rem; color: #0f172a; max-height: 220px; overflow-y: auto; background: rgba(255,255,255,0.86); padding: 0.65rem; border-radius: 6px;"></div>
+      </div>
+
+      <!-- GENERADOR AUTOMÁTICO COMPLEMENTARIO -->
       <div class="copilot-box" style="background: var(--success-soft); border-color: rgba(21, 128, 61, 0.35);">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
-          <strong style="color: var(--success);">🪄 1. Generador Automático Complementario (100% Offline)</strong>
+          <strong style="color: var(--success);">🪄 2. Generador Automático Complementario (100% Offline)</strong>
           <span class="badge-normativa" style="background: #fff; color: var(--success);">Marco Legal Vigente</span>
         </div>
         <div class="form-grid">
@@ -1104,9 +1176,10 @@
         <div id="batchPlanList" style="font-size: 0.8rem; color: #0f172a; max-height: 190px; overflow-y: auto; background: rgba(255,255,255,0.78); padding: 0.6rem; border-radius: 6px;"></div>
       </div>
 
+      <!-- ASISTENTE IA PARA MODIFICACIONES AL CALENDARIO Y CREACIÓN -->
       <div class="copilot-box" style="background: var(--primary-soft); border-color: rgba(37, 99, 235, 0.3);">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
-          <strong>✨ 2. Asistente IA para Readecuar o Crear Acciones (Alineado a los 7 Ejes)</strong>
+          <strong>✨ 3. Solicitar a Alfred Modificaciones al Calendario o Nuevas Acciones</strong>
           <div style="display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap;">
             <span id="aiConnectionBadge" class="badge-cloud">⚪ Sin verificar</span>
             <button type="button" id="btnTestAIConnection" class="btn-sm" style="padding:0.2rem 0.55rem; font-size:0.74rem;">🔌 Probar Conexión IA</button>
@@ -1141,10 +1214,10 @@
           </div>
 
           <div class="form-group">
-            <label for="copilotTask">¿Qué deseas que haga Alfred?</label>
+            <label for="copilotTask">¿Qué deseas pedirle a Alfred?</label>
             <select id="copilotTask">
-              <option value="reajustar_plan">🔄 Readecuar Plan Actual según Instrucción y Reglas</option>
-              <option value="ingestar_mineduc">📅 Adaptar Circular / Efemérides Mineduc 2027 al Plan (Lote)</option>
+              <option value="reajustar_plan">✏️ Solicitar Modificaciones al Plan y Aplicar al Calendario</option>
+              <option value="ingestar_mineduc">📅 Adaptar Texto / Circular Mineduc 2027 al Plan (Lote)</option>
               <option value="redactar">Diseñar 1 acción específica (con Ejes, Valor y Meta)</option>
               <option value="protocolo">Crear acción de difusión obligatoria Art. 16 G (RICE / Modo Aula)</option>
               <option value="auditar_ia">Simular fiscalización Superintendencia (Art. 16 D, 16 G, 16 H)</option>
@@ -1152,15 +1225,36 @@
           </div>
 
           <div class="form-group full">
-            <label for="copilotPrompt">Instrucción o efemérides Mineduc 2027</label>
-            <textarea id="copilotPrompt" rows="3" placeholder="Ej: 'Ajusta las fechas de marzo de acuerdo a las reglas operativas del colegio' o describe la nueva acción..."></textarea>
+            <label for="copilotPrompt">Instrucción en tus propias palabras para Alfred</label>
+            <div style="display:flex; gap:0.35rem; flex-wrap:wrap; margin-bottom:0.25rem;">
+              <span style="font-size:0.73rem; color:var(--text-light); align-self:center;">Ejemplos rápidos:</span>
+              <button type="button" class="btn-sm" style="font-size:0.72rem; padding:0.18rem 0.45rem;" data-quick-prompt="Cambia la fecha de [código o nombre] al [YYYY-MM-DD] de [HH:MM] a [HH:MM] hrs">📅 Cambiar fecha y hora</button>
+              <button type="button" class="btn-sm" style="font-size:0.72rem; padding:0.18rem 0.45rem;" data-quick-prompt="Cambia el lugar de [código o nombre] al Gimnasio y agrega como responsable a Dupla Psicosocial">📍 Cambiar lugar / responsable</button>
+              <button type="button" class="btn-sm" style="font-size:0.72rem; padding:0.18rem 0.45rem;" data-quick-prompt="Reajusta las fechas de las efemérides de este mes para que ninguna choque con otras actividades ni caiga en fin de semana">🔄 Evitar choques de fechas</button>
+            </div>
+            <textarea id="copilotPrompt" rows="3" placeholder="Ej: 'Cambia la fecha de la efeméride del Día del Libro al 2027-04-24 de 10:00 a 11:30 en el Salón Multiuso' o 'Ajusta las fechas de marzo según las reglas del colegio'..."></textarea>
           </div>
         </div>
         <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
-          <button type="button" id="btnAskAI" class="btn-accent btn-sm">✨ Consultar a Alfred IA</button>
+          <button type="button" id="btnAskAI" class="btn-accent btn-sm">✨ Solicitar a Alfred</button>
           <button type="button" id="btnCancelAI" class="btn-danger btn-sm hidden">✖ Cancelar</button>
           <span id="aiLiveTimer" style="font-size:0.76rem; color:var(--text-muted); font-family:var(--font-mono);"></span>
         </div>
+      </div>
+
+      <!-- PREVISUALIZACIÓN SEGURA DE MODIFICACIONES (DIFF MERGE SIN BORRAR EL RESTO DEL PLAN) -->
+      <div id="alfredModificationsBox" class="generated-card-preview hidden" style="background: var(--warning-soft); border-color: rgba(180, 83, 9, 0.4);">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+          <strong style="color: var(--warning);" id="alfredModsTitle">✏️ Cambios propuestos por Alfred:</strong>
+          <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+            <button type="button" id="btnApplyModsOnly" class="btn-success btn-sm">✅ Aplicar Cambios al Plan</button>
+            <button type="button" id="btnApplyModsAndCalendar" class="btn-primary btn-sm">📅 Aplicar Cambios y Actualizar Google Calendar</button>
+          </div>
+        </div>
+        <div style="font-size: 0.77rem; color: var(--text-muted);">
+          Solo se modificarán las actividades listadas abajo; todas las demás actividades y sus evidencias quedarán intactas.
+        </div>
+        <div id="alfredModsDiffList" style="max-height: 220px; overflow-y: auto;"></div>
       </div>
 
       <div id="generatedActionBox" class="generated-card-preview hidden">
@@ -1176,7 +1270,7 @@
 
       <div>
         <strong style="font-size: 0.83rem; display: block; margin-bottom: 0.35rem;">Fundamentación Normativa / Diagnóstico de Alfred:</strong>
-        <div id="copilotOutput" class="copilot-output">Listo. Puedes cargar la Matriz Oficial NSM 2027 (18 acciones), auditar el cumplimiento de los 7 Ejes o pedirle a Alfred IA que readecúe fechas y actividades.</div>
+        <div id="copilotOutput" class="copilot-output">Listo. Puedes subir un archivo .JSON de efemérides del Ministerio (se sumará sin tocar tu plan actual), pedirle modificaciones a Alfred para el calendario o auditar el cumplimiento de los 7 Ejes.</div>
       </div>
     </div>
 
@@ -2025,6 +2119,8 @@
       activeModalActionId: null,
       lastGeneratedDraft: null,
       lastGeneratedBatch: null,
+      pendingEfemerides: [],
+      pendingModifications: [],
       schoolName: localStorage.getItem(STORAGE_KEY_SCHOOL) || 'Colegio Particular Subvencionado Nuestra Señora de las Mercedes',
       estadoGlobal: localStorage.getItem(STORAGE_KEY_ESTADO_GLOBAL) || 'Planificada (Validación Consejo Escolar)',
       cloudConfig: getInitialCloudConfig()
@@ -2056,6 +2152,7 @@
     }
 
     function normalizeActionShape(item) {
+      const isEfem = Boolean(item.esEfemeride || item.origen === 'efemeride_mineduc' || String(item.codigo || '').startsWith('EFEM-'));
       return {
         id: item.id || ('act-' + crypto.randomUUID()),
         codigo: item.codigo || 'PGCE-2027-00',
@@ -2083,7 +2180,9 @@
         calendarEventId: item.calendarEventId || '',
         reprogramaciones: Array.isArray(item.reprogramaciones) ? item.reprogramaciones : [],
         evidencias: Array.isArray(item.evidencias) ? item.evidencias : [],
-        notificacionesLog: item.notificacionesLog || {}
+        notificacionesLog: item.notificacionesLog || {},
+        origen: item.origen || (isEfem ? 'efemeride_mineduc' : 'oficial'),
+        esEfemeride: isEfem
       };
     }
 
@@ -2188,13 +2287,13 @@
         const saved = localStorage.getItem(STORAGE_KEY_PLAN);
         if (saved) {
           const parsed = JSON.parse(saved);
-          state.actions = Array.isArray(parsed) ? parsed.map(normalizeActionShape) : structuredClone(OFFICIAL_NSM_2027_ACTIONS);
+          state.actions = Array.isArray(parsed) ? parsed.map(normalizeActionShape) : structuredClone(OFFICIAL_NSM_2027_ACTIONS).map(normalizeActionShape);
         } else {
-          state.actions = structuredClone(OFFICIAL_NSM_2027_ACTIONS);
+          state.actions = structuredClone(OFFICIAL_NSM_2027_ACTIONS).map(normalizeActionShape);
           localStorage.setItem(STORAGE_KEY_PLAN, JSON.stringify(state.actions));
         }
       } catch (err) {
-        state.actions = structuredClone(OFFICIAL_NSM_2027_ACTIONS);
+        state.actions = structuredClone(OFFICIAL_NSM_2027_ACTIONS).map(normalizeActionShape);
       }
       updateSchoolHeader();
       updateCloudBadge();
@@ -2401,22 +2500,26 @@
       }
     }
 
-    async function syncToGoogleCalendar() {
+    async function syncToGoogleCalendar(onlyActionIds = null) {
       if (!state.cloudConfig.url) {
         document.getElementById('settingsModal').showModal();
         showToast('⚙️ Configura primero la URL de Google Apps Script.');
-        return;
+        return false;
       }
       if (!state.cloudConfig.pin) {
         document.getElementById('pinUnlockModal').showModal();
-        return;
+        return false;
       }
       if (state.actions.length === 0) {
         showToast('⚠️ No hay actividades en el plan para agendar en Google Calendar.');
-        return;
+        return false;
       }
 
-      showToast('📅 Agendando y sincronizando actividades 2027 en Google Calendar...');
+      const isPartial = Array.isArray(onlyActionIds) && onlyActionIds.length > 0;
+      showToast(isPartial
+        ? `📅 Actualizando ${onlyActionIds.length} actividad(es) en Google Calendar...`
+        : '📅 Agendando y sincronizando actividades 2027 en Google Calendar...');
+
       try {
         const res = await fetch(state.cloudConfig.url, {
           method: 'POST',
@@ -2426,6 +2529,8 @@
             pin: state.cloudConfig.pin,
             folderId: state.cloudConfig.folderId,
             schoolName: state.schoolName,
+            estadoGlobal: state.estadoGlobal,
+            onlyActionIds: isPartial ? onlyActionIds : null,
             plan: state.actions
           })
         });
@@ -2436,8 +2541,10 @@
           persistPlan(true);
         }
         showToast(`✅ Calendar listo: ${data.created || 0} creadas, ${data.updated || 0} actualizadas en "${data.calendarName || 'PGCE 2027'}".`);
+        return true;
       } catch (err) {
         showToast(`❌ Error Google Calendar: ${err.message}`);
+        return false;
       }
     }
 
@@ -2489,7 +2596,8 @@
         if (eje && !(a.ejes || []).some(e => e.includes(eje))) return false;
         if (est === 'BRECHA' && !hasBrecha(a)) return false;
         if (est === 'PERMANENTE' && a.tipoProgramacion !== 'permanente') return false;
-        if (est && est !== 'BRECHA' && est !== 'PERMANENTE' && a.estado !== est) return false;
+        if (est === 'EFEMERIDE' && !a.esEfemeride && a.origen !== 'efemeride_mineduc') return false;
+        if (est && est !== 'BRECHA' && est !== 'PERMANENTE' && est !== 'EFEMERIDE' && a.estado !== est) return false;
         if (q) {
           const haystack = `${a.codigo} ${a.nombre} ${a.marcoNormativo} ${a.responsable} ${a.objetivo} ${a.valor} ${a.metaLogro} ${(a.ejes || []).join(' ')}`.toLowerCase();
           if (!haystack.includes(q)) return false;
@@ -2549,7 +2657,7 @@
 
       if (list.length === 0) {
         tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding: 2rem; color: var(--text-light);">
-          No se encontraron acciones con los filtros actuales. Usa <strong>"🎩 Alfred (Creador)"</strong> para cargar la Matriz Oficial NSM 2027 o presiona <strong>"+ Nueva Acción"</strong>.
+          No se encontraron acciones con los filtros actuales. Usa <strong>"🎩 Alfred (Creador)"</strong> para cargar la Matriz Oficial NSM 2027, subir Efemérides .JSON o presiona <strong>"+ Nueva Acción"</strong>.
         </td></tr>`;
         return;
       }
@@ -2557,6 +2665,7 @@
       tbody.innerHTML = list.map(a => {
         const brecha = hasBrecha(a);
         const isPerm = a.tipoProgramacion === 'permanente';
+        const isEfem = Boolean(a.esEfemeride || a.origen === 'efemeride_mineduc');
         const pillClass = brecha
           ? 'pill-brecha'
           : isPerm
@@ -2602,6 +2711,7 @@
           <tr>
             <td style="min-width: 165px;">
               <span class="code-tag">${escapeHTML(a.codigo)}</span>
+              ${isEfem ? `<div><span class="efem-badge">📅 Efeméride Mineduc</span></div>` : ''}
               <div style="font-size:0.73rem; color:var(--primary); margin-top:0.28rem; font-weight:700;">${escapeHTML(a.letra16D || a.dimension)}</div>
               <div style="margin-top:0.2rem;">${ejesHtml}</div>
               ${a.valor ? `<div class="valor-badge">⭐ Valor: ${escapeHTML(a.valor)}</div>` : ''}
@@ -2638,6 +2748,9 @@
                   ✏️ Editar
                 </button>
                 ${quickDoneBtn}
+                <button type="button" class="btn-sm btn-acta" data-acta-id="${escapeHTML(a.id)}" title="Generar Acta de Asistencia y Firmas (Docentes/Funcionarios o Estudiantes)">
+                  📝 Acta Firmas
+                </button>
               </div>
             </td>
           </tr>
@@ -2912,7 +3025,7 @@
       }
 
       const headers = [
-        'Código', 'Art. 16 D', 'Ejes Institucionales', 'Valor', 'Dimensión',
+        'Código', 'Origen', 'Art. 16 D', 'Ejes Institucionales', 'Valor', 'Dimensión',
         'Nombre de la Acción', 'Marco Normativo', 'Objetivo Formativo',
         'Evidencia Verificable', 'Meta de Logro', 'Cobertura', 'Participantes',
         'Responsables', 'Lugar', 'Frecuencia', 'Fecha Inicio', 'Hora Inicio',
@@ -2922,7 +3035,8 @@
       const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
 
       const rows = list.map(a => [
-        a.codigo, a.letra16D, (a.ejes || []).join(' | '), a.valor, a.dimension,
+        a.codigo, a.esEfemeride ? 'Efeméride Mineduc' : 'Plan Institucional',
+        a.letra16D, (a.ejes || []).join(' | '), a.valor, a.dimension,
         a.nombre, a.marcoNormativo, a.objetivo, a.indicador, a.metaLogro,
         a.cobertura, (a.destinatarios || []).join(', '), a.responsable, a.lugar,
         a.frecuenciaDetalle, a.fechaInicio, a.horaInicio || '09:00',
@@ -3422,6 +3536,7 @@
       state.lastGeneratedBatch = plan;
 
       document.getElementById('generatedActionBox').classList.add('hidden');
+      document.getElementById('alfredModificationsBox').classList.add('hidden');
       const batchBox = document.getElementById('generatedPlanBatchBox');
       const batchList = document.getElementById('batchPlanList');
       document.getElementById('batchPlanTitle').textContent = `📋 Propuesta Complementaria Lista (${plan.length} Acciones):`;
@@ -3441,6 +3556,7 @@
     function runOfflineAudit() {
       document.getElementById('generatedActionBox').classList.add('hidden');
       document.getElementById('generatedPlanBatchBox').classList.add('hidden');
+      document.getElementById('alfredModificationsBox').classList.add('hidden');
       const output = document.getElementById('copilotOutput');
       const total = state.actions.length;
       if (total === 0) {
@@ -3489,6 +3605,22 @@
         }
       } catch (e) {
         return null;
+      }
+      return null;
+    }
+
+    function extractAnyJSONArrayOrObject(rawText) {
+      const fenced = rawText.match(/```json\s*([\s\S]*?)```/i);
+      if (fenced && fenced[1]) {
+        try { return JSON.parse(fenced[1].trim()); } catch (e) {}
+      }
+      const arrMatch = rawText.match(/(\[[\s\S]*\])/);
+      if (arrMatch && arrMatch[1]) {
+        try { return JSON.parse(arrMatch[1].trim()); } catch (e) {}
+      }
+      const objMatch = rawText.match(/(\{[\s\S]*\})/);
+      if (objMatch && objMatch[1]) {
+        try { return JSON.parse(objMatch[1].trim()); } catch (e) {}
       }
       return null;
     }
@@ -3617,6 +3749,752 @@
       }
     }
 
+    /**
+     * =========================================================================
+     * MÓDULO 15: EFEMÉRIDES MINISTERIALES (.JSON) Y MODIFICACIONES SEGURAS
+     * =========================================================================
+     */
+    const SAMPLE_MINEDUC_EFEMERIDES_JSON = {
+      fuente: 'Calendario Escolar Mineduc 2027',
+      efemerides: [
+        {
+          fecha: '2027-04-02',
+          nombre: 'Día Mundial de Concienciación sobre el Autismo',
+          descripcion: 'Jornada de sensibilización sobre neurodiversidad, respeto e inclusión escolar (Ley TEA N° 21.545).',
+          horaInicio: '10:00',
+          horaTermino: '11:30',
+          nivel: 'Parvularia a IV° Medio y Vespertina'
+        },
+        {
+          fecha: '2027-04-23',
+          nombre: 'Día Internacional del Libro y del Derecho de Autor',
+          descripcion: 'Actividad lectora y cuentacuentos comunitarios fomentando la empatía, el respeto y la convivencia.',
+          horaInicio: '09:30',
+          horaTermino: '11:00',
+          nivel: 'Toda la comunidad educativa'
+        },
+        {
+          fecha: '2027-05-02',
+          nombre: 'Día Internacional contra el Bullying y el Acoso Escolar',
+          descripcion: 'Reflexión por cursos, firma de compromisos de buen trato y difusión de canales de apoyo.',
+          horaInicio: '10:00',
+          horaTermino: '11:30',
+          nivel: '1° Básico a IV° Medio y Vespertina'
+        },
+        {
+          fecha: '2027-09-10',
+          nombre: 'Día Mundial para la Prevención del Suicidio',
+          descripcion: 'Campaña de autocuidado emocional, contención y difusión de la Línea *4141 (Ley N° 21.809).',
+          horaInicio: '10:00',
+          horaTermino: '11:30',
+          nivel: '7° Básico a IV° Medio y Vespertina'
+        }
+      ]
+    };
+
+    const SPANISH_MONTHS_MAP = {
+      enero: '01', febrero: '02', marzo: '03', abril: '04', mayo: '05', junio: '06',
+      julio: '07', agosto: '08', septiembre: '09', setiembre: '09', octubre: '10',
+      noviembre: '11', diciembre: '12'
+    };
+
+    function parseFlexibleDate(rawVal) {
+      if (!rawVal) return '2027-04-15';
+      const s = String(rawVal).trim();
+
+      // YYYY-MM-DD
+      const isoMatch = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (isoMatch) {
+        return `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}-${isoMatch[3].padStart(2, '0')}`;
+      }
+
+      // DD/MM/YYYY or DD-MM-YYYY
+      const dmyMatch = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+      if (dmyMatch) {
+        return `${dmyMatch[3]}-${dmyMatch[2].padStart(2, '0')}-${dmyMatch[1].padStart(2, '0')}`;
+      }
+
+      // DD/MM or DD-MM (assume 2027)
+      const dmMatch = s.match(/^(\d{1,2})[-/](\d{1,2})$/);
+      if (dmMatch) {
+        return `2027-${dmMatch[2].padStart(2, '0')}-${dmMatch[1].padStart(2, '0')}`;
+      }
+
+      // Spanish text: "23 de abril de 2027" or "23 de abril"
+      const lower = s.toLowerCase();
+      const textMatch = lower.match(/(\d{1,2})\s+de\s+([a-záéíóú]+)(?:\s+(?:de|del)\s+(\d{4}))?/i);
+      if (textMatch) {
+        const day = textMatch[1].padStart(2, '0');
+        const monthWord = textMatch[2].normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const month = SPANISH_MONTHS_MAP[monthWord];
+        const year = textMatch[3] || '2027';
+        if (month) return `${year}-${month}-${day}`;
+      }
+
+      return '2027-04-15';
+    }
+
+    function normalizeTimeStr(val, fallback) {
+      if (!val) return fallback;
+      const m = String(val).trim().match(/(\d{1,2}):(\d{2})/);
+      if (!m) return fallback;
+      return `${m[1].padStart(2, '0')}:${m[2]}`;
+    }
+
+    function inferEfemerideClassification(title, desc) {
+      const txt = `${title} ${desc}`.toLowerCase();
+
+      if (/autismo|tea|inclusi|neurodiversidad|discapacidad|migrante|diversidad|género|genero|lgtb|mujer|no sexista/.test(txt)) {
+        return {
+          dimension: 'Formación',
+          letra16D: 'c) Bienestar, aprendizaje socioemocional y salud mental',
+          ejes: ['Eje 4: Inclusión, Neurodiversidad (Ley TEA) y Diversidad'],
+          valor: /mujer|género|genero|no sexista/.test(txt) ? 'Igualdad de Género' : 'Inclusión',
+          marcoNormativo: 'Efeméride Mineduc 2027 • Ley TEA N.° 21.545 / Circular N.° 812 / Ley N.° 21.809',
+          responsable: 'Dupla Psicosocial, Equipo PIE y Encargado C.E.',
+          lugar: 'Salas de Clases y Salón Multiuso',
+          destinatarios: ['Estudiantes', 'Docentes', 'Asistentes de la Educación'],
+          indicador: 'Registro fotográfico, guía pedagógica y listas de asistencia.',
+          metaLogro: '100% de cursos con actividad conmemorativa ejecutada.'
+        };
+      }
+
+      if (/ciber|internet|digital|celular|pantalla|modo aula|tecnolog|redes sociales/.test(txt)) {
+        return {
+          dimension: 'Prevención',
+          letra16D: 'b) Información, difusión y formación',
+          ejes: ['Eje 3: Ciudadanía Digital y «Modo Aula» (Ley N.° 21.801)'],
+          valor: 'Respeto',
+          marcoNormativo: 'Efeméride Mineduc 2027 • Ley N.° 21.801 (Modo Aula) / Ley N.° 21.809',
+          responsable: 'Encargado C.E., Dupla Psicosocial y Profesores Jefes',
+          lugar: 'Salas de Clases',
+          destinatarios: ['Estudiantes', 'Docentes', 'Apoderados'],
+          indicador: 'Registro de talleres, material de difusión y asistencia.',
+          metaLogro: '100% de cursos participantes.'
+        };
+      }
+
+      if (/suicid|salud mental|emocion|autocuidado|bienestar|psicol|droga|alcohol|tabaco|senda/.test(txt)) {
+        return {
+          dimension: 'Prevención',
+          letra16D: 'c) Bienestar, aprendizaje socioemocional y salud mental',
+          ejes: ['Eje 2: Bienestar Emocional y Salud Mental (Ley N.° 21.809)'],
+          valor: 'Esfuerzo y Perseverancia',
+          marcoNormativo: 'Efeméride Mineduc 2027 • Ley N.° 21.809 (Salud Mental) / Línea *4141',
+          responsable: 'Dupla Psicosocial, Orientadora y Encargado C.E.',
+          lugar: 'Salas de Clases / Salón Multiuso',
+          destinatarios: ['Estudiantes', 'Docentes'],
+          indicador: 'Afiches informativos, registro de actividad y listas de asistencia.',
+          metaLogro: '100% de cursos focalizados participantes.'
+        };
+      }
+
+      if (/bullying|acoso|violencia|maltrato|seguridad|pise|emergencia|simulacro|paz|no violencia/.test(txt)) {
+        return {
+          dimension: 'Prevención',
+          letra16D: 'd) Gestión colaborativa de conflictos y prevención de riesgos',
+          ejes: ['Eje 5: Prevención de la Violencia y Seguridad Escolar (PISE)', 'Eje 1: Valores, Ciudadanía y Reconocimiento Positivo'],
+          valor: 'Solidaridad',
+          marcoNormativo: 'Efeméride Mineduc 2027 • Ley N.° 21.809 Art. 16 D / Política Nacional de Convivencia',
+          responsable: 'Encargado C.E., Dupla Psicosocial y Profesores Jefes',
+          lugar: 'Patios y Salas de Clases',
+          destinatarios: ['Estudiantes', 'Docentes', 'Asistentes de la Educación'],
+          indicador: 'Acta de jornada, registros fotográficos y compromisos de curso.',
+          metaLogro: '≥ 90% de cursos participantes.'
+        };
+      }
+
+      if (/familia|apoderad|madre|padre|comunidad/.test(txt)) {
+        return {
+          dimension: 'Participación',
+          letra16D: 'g) Formación para madres, padres y apoderados',
+          ejes: ['Eje 7: Alianza Familia-Escuela y Redes Territoriales de Quilpué'],
+          valor: 'Familiaridad',
+          marcoNormativo: 'Efeméride Mineduc 2027 • Ley N.° 21.809 Art. 16 D letra g)',
+          responsable: 'Equipo de Gestión, Encargado C.E. y Profesores Jefes',
+          lugar: 'Salón Multiuso / Salas de Clases',
+          destinatarios: ['Apoderados', 'Estudiantes', 'Docentes'],
+          indicador: 'Registro de asistencia familiar y evidencia fotográfica.',
+          metaLogro: 'Participación activa de familias de todos los niveles.'
+        };
+      }
+
+      if (/trabajador|profesor|docente|asistente|laboral|karin/.test(txt)) {
+        return {
+          dimension: 'Formación',
+          letra16D: 'd) Gestión colaborativa de conflictos y prevención de riesgos',
+          ejes: ['Eje 6: Buen Clima Laboral y Cuidado del Personal (Ley Karin)'],
+          valor: 'Compañerismo',
+          marcoNormativo: 'Efeméride Mineduc 2027 • Ley N.° 21.643 (Ley Karin)',
+          responsable: 'Directora, Encargado C.E. y Comité Paritario',
+          lugar: 'Salón Multiuso',
+          destinatarios: ['Docentes', 'Asistentes de la Educación', 'Equipo Directivo'],
+          indicador: 'Programa conmemorativo, lista de asistencia y registro fotográfico.',
+          metaLogro: '≥ 95% de participación del personal.'
+        };
+      }
+
+      return {
+        dimension: 'Formación',
+        letra16D: 'b) Información, difusión y formación',
+        ejes: ['Eje 1: Valores, Ciudadanía y Reconocimiento Positivo'],
+        valor: 'Respeto',
+        marcoNormativo: 'Efeméride Oficial Calendario Escolar Mineduc 2027 / Ley N.° 21.809',
+        responsable: 'Encargado C.E., UTP y Profesores Jefes',
+        lugar: 'Patios / Salón Multiuso / Salas de Clases',
+        destinatarios: ['Estudiantes', 'Docentes'],
+        indicador: 'Planificación breve, registro fotográfico y lista de asistencia/acta.',
+        metaLogro: '100% de niveles con actividad conmemorativa realizada.'
+      };
+    }
+
+    function parseEfemeridesJsonText(rawText) {
+      const cleaned = String(rawText || '').trim();
+      if (!cleaned) throw new Error('El campo JSON está vacío.');
+
+      const parsed = JSON.parse(cleaned);
+      let rawList = null;
+
+      if (Array.isArray(parsed)) {
+        rawList = parsed;
+      } else if (parsed && typeof parsed === 'object') {
+        rawList = parsed.efemerides || parsed.actividades || parsed.fechas || parsed.calendario || parsed.items || parsed.data || parsed.plan;
+        if (!Array.isArray(rawList)) {
+          // If it's a single ephemeris object
+          if (parsed.nombre || parsed.titulo || parsed.efemeride || parsed.actividad) {
+            rawList = [parsed];
+          }
+        }
+      }
+
+      if (!Array.isArray(rawList) || rawList.length === 0) {
+        throw new Error('No se encontró un listado de efemérides válido en el JSON.');
+      }
+      return rawList;
+    }
+
+    function generateNextEfemCode(existingActions, usedCodesSet) {
+      let idx = 1;
+      while (true) {
+        const candidate = `EFEM-2027-${String(idx).padStart(2, '0')}`;
+        const exists = existingActions.some(a => a.codigo === candidate) || usedCodesSet.has(candidate);
+        if (!exists) {
+          usedCodesSet.add(candidate);
+          return candidate;
+        }
+        idx++;
+      }
+    }
+
+    function findSimilarExistingAction(candidate) {
+      const candKey = normalizeActionKey(candidate);
+      return state.actions.find(existing => {
+        const exKey = normalizeActionKey(existing);
+        if (exKey === candKey) return true;
+        if (existing.fechaInicio === candidate.fechaInicio && (exKey.includes(candKey) || candKey.includes(exKey))) {
+          return true;
+        }
+        return false;
+      }) || null;
+    }
+
+    function buildEfemeridesCandidates(rawItems, { keepExactDates = true, moveWeekends = true } = {}) {
+      const usedCodes = new Set();
+      return rawItems.map(raw => {
+        const title = String(raw.nombre || raw.titulo || raw.title || raw.efemeride || raw.actividad || raw.evento || raw.tema || 'Efeméride Escolar').trim();
+        const desc = String(raw.objetivo || raw.descripcion || raw.description || raw.detalle || raw.resumen || raw.proposito || raw.orientacion || `Conmemoración institucional: ${title}.`).trim();
+
+        let fechaIni = parseFlexibleDate(raw.fechaInicio || raw.fecha_inicio || raw.fecha || raw.date || raw.startDate || raw.inicio || raw.dia);
+        let fechaTer = parseFlexibleDate(raw.fechaTermino || raw.fecha_termino || raw.endDate || raw.fin || fechaIni);
+        if (fechaTer < fechaIni) fechaTer = fechaIni;
+
+        if (moveWeekends) {
+          fechaIni = ensureWeekdayNotWeekend(fechaIni);
+          fechaTer = ensureWeekdayNotWeekend(fechaTer);
+          if (fechaTer < fechaIni) fechaTer = fechaIni;
+        }
+
+        const horaIni = normalizeTimeStr(raw.horaInicio || raw.hora_inicio || raw.hora, '10:00');
+        const horaTer = normalizeTimeStr(raw.horaTermino || raw.hora_termino, '11:30');
+
+        const inferred = inferEfemerideClassification(title, desc);
+        const ejes = Array.isArray(raw.ejes) && raw.ejes.length > 0
+          ? raw.ejes
+          : raw.eje
+            ? [String(raw.eje)]
+            : inferred.ejes;
+
+        const dest = Array.isArray(raw.destinatarios) && raw.destinatarios.length > 0
+          ? raw.destinatarios
+          : Array.isArray(raw.estamentos) && raw.estamentos.length > 0
+            ? raw.estamentos
+            : inferred.destinatarios;
+
+        const codigo = raw.codigo && !state.actions.some(a => a.codigo === raw.codigo) && !usedCodes.has(raw.codigo)
+          ? (usedCodes.add(raw.codigo), raw.codigo)
+          : generateNextEfemCode(state.actions, usedCodes);
+
+        let candidate = normalizeActionShape({
+          id: 'efem-' + crypto.randomUUID(),
+          codigo,
+          dimension: raw.dimension || inferred.dimension,
+          letra16D: raw.letra16D || inferred.letra16D,
+          ejes,
+          valor: raw.valor || inferred.valor,
+          nombre: title,
+          marcoNormativo: raw.marcoNormativo || raw.normativa || raw.fuente || inferred.marcoNormativo,
+          objetivo: desc,
+          indicador: raw.indicador || raw.evidencia || inferred.indicador,
+          metaLogro: raw.metaLogro || raw.meta || inferred.metaLogro,
+          cobertura: raw.cobertura || raw.nivel || raw.niveles || 'Parvularia, 1° Básico a IV° Medio y Vespertina',
+          tipoProgramacion: 'puntual',
+          frecuenciaDetalle: `Efeméride Mineduc • ${fechaIni} (${horaIni}-${horaTer} hrs.)`,
+          fechaInicio: fechaIni,
+          horaInicio: horaIni,
+          fechaTermino: fechaTer,
+          horaTermino: horaTer,
+          lugar: raw.lugar || raw.ubicacion || inferred.lugar,
+          responsable: raw.responsable || raw.responsables || inferred.responsable,
+          responsableEmail: raw.responsableEmail || raw.correo || 'c.cari@nsmquilpue.cl',
+          destinatarios: dest,
+          estado: 'Planificada',
+          origen: 'efemeride_mineduc',
+          esEfemeride: true
+        });
+
+        if (!keepExactDates) {
+          candidate = applyInstitutionalRulesToActions([candidate])[0];
+        }
+
+        const match = findSimilarExistingAction(candidate);
+        return {
+          action: candidate,
+          selected: !match,
+          duplicateOf: match ? `[${match.codigo}] ${match.nombre} (${match.fechaInicio})` : null
+        };
+      });
+    }
+
+    function renderEfemeridesPreview(candidates) {
+      state.pendingEfemerides = candidates;
+      const box = document.getElementById('efemeridesPreviewBox');
+      const titleEl = document.getElementById('efemeridesPreviewTitle');
+      const noticeEl = document.getElementById('efemeridesProtectedNotice');
+      const listEl = document.getElementById('efemeridesPreviewList');
+
+      const newCount = candidates.filter(c => c.selected).length;
+      const dupCount = candidates.filter(c => c.duplicateOf).length;
+
+      titleEl.textContent = `📅 Efemérides procesadas por Alfred (${candidates.length} detectadas):`;
+      noticeEl.textContent = `🛡️ Protección activa: tus ${state.actions.length} actividades actuales NO serán tocadas. Se sumarán ${newCount} efeméride(s) seleccionada(s).` +
+        (dupCount > 0 ? ` (${dupCount} posible coincidencia desmarcada por defecto)` : '');
+
+      listEl.innerHTML = candidates.map((c, idx) => {
+        const a = c.action;
+        return `
+          <div style="padding: 0.5rem 0; border-bottom: 1px solid #cbd5e1; display:flex; gap:0.55rem; align-items:flex-start;">
+            <input type="checkbox" class="efem-include-cb" data-efem-idx="${idx}" ${c.selected ? 'checked' : ''} style="margin-top:0.25rem;" />
+            <div style="flex:1;">
+              <strong>[${escapeHTML(a.codigo)}] ${escapeHTML(a.fechaInicio)} (${escapeHTML(a.horaInicio)}-${escapeHTML(a.horaTermino)}) — ${escapeHTML(a.nombre)}</strong>
+              ${c.duplicateOf ? `<div style="color:#b45309; font-weight:700; font-size:0.75rem;">⚠️ Posible coincidencia con existente: ${escapeHTML(c.duplicateOf)}</div>` : ''}
+              <div style="font-size:0.76rem; color:#475569; margin-top:0.15rem;">${escapeHTML(a.objetivo)}</div>
+              <div style="font-size:0.74rem; margin-top:0.15rem;">
+                <span style="color:#6d28d9; font-weight:600;">${escapeHTML((a.ejes || []).join(' | '))}</span> •
+                <span style="color:#b45309; font-weight:600;">Valor: ${escapeHTML(a.valor)}</span> •
+                <span style="color:#15803d;">📍 ${escapeHTML(a.lugar)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      box.classList.remove('hidden');
+    }
+
+    function processEfemeridesAuto() {
+      const rawText = document.getElementById('efemeridesJsonInput').value;
+      try {
+        const rawItems = parseEfemeridesJsonText(rawText);
+        const keepExactDates = document.getElementById('efemeridesKeepExactDates').checked;
+        const moveWeekends = document.getElementById('efemeridesMoveWeekends').checked;
+        const candidates = buildEfemeridesCandidates(rawItems, { keepExactDates, moveWeekends });
+        renderEfemeridesPreview(candidates);
+        document.getElementById('copilotOutput').textContent =
+          `🎩 Alfred procesó ${candidates.length} efeméride(s) desde tu archivo .JSON.\nRevisa la lista azul arriba y haz clic en "➕ Sumar al Plan" o "📅 Sumar al Plan y Agendar en Google Calendar".`;
+        showToast(`📅 ${candidates.length} efeméride(s) listas para agregar sin tocar tu plan actual.`);
+      } catch (err) {
+        showToast(`❌ Error leyendo JSON: ${err.message}`);
+        document.getElementById('copilotOutput').textContent = `❌ Error al leer el archivo .JSON de efemérides: ${err.message}`;
+      }
+    }
+
+    async function processEfemeridesAI() {
+      const rawText = document.getElementById('efemeridesJsonInput').value;
+      let rawItems;
+      try {
+        rawItems = parseEfemeridesJsonText(rawText);
+      } catch (err) {
+        showToast(`❌ Error leyendo JSON: ${err.message}`);
+        return;
+      }
+
+      const provider = document.getElementById('aiProvider').value;
+      const apiKey = document.getElementById('geminiApiKey').value.trim();
+      if (provider === 'gemini' && !apiKey) {
+        showToast('ℹ️ No hay API Key de Gemini ingresada: Alfred las procesará automáticamente sin IA.');
+        processEfemeridesAuto();
+        return;
+      }
+
+      const keepExactDates = document.getElementById('efemeridesKeepExactDates').checked;
+      const moveWeekends = document.getElementById('efemeridesMoveWeekends').checked;
+      const output = document.getElementById('copilotOutput');
+      output.textContent = '⏳ Alfred IA está enriqueciendo tus efemérides del Ministerio con los 7 Ejes, Valores y Metas...';
+
+      const promptText = `Eres Alfred, Agente Planificador del Colegio Nuestra Señora de las Mercedes (Quilpué), experto en Ley N° 21.809 y Ley N° 21.801 (Modo Aula).
+A partir del siguiente listado de efemérides ministeriales en JSON, genera un arreglo JSON enriquecido con actividades formativas escolares.
+REGLAS ESTRICTAS:
+1. ${keepExactDates ? 'RESPETA EXACTAMENTE las fechas entregadas en el JSON (no las cambies salvo si caen sábado/domingo y corresponda pasar al lunes).' : 'Adapta las fechas respetando las reglas operativas del colegio.'}
+2. Usa exclusivamente estos Ejes Institucionales:
+   - "Eje 1: Valores, Ciudadanía y Reconocimiento Positivo"
+   - "Eje 2: Bienestar Emocional y Salud Mental (Ley N.° 21.809)"
+   - "Eje 3: Ciudadanía Digital y «Modo Aula» (Ley N.° 21.801)"
+   - "Eje 4: Inclusión, Neurodiversidad (Ley TEA) y Diversidad"
+   - "Eje 5: Prevención de la Violencia y Seguridad Escolar (PISE)"
+   - "Eje 6: Buen Clima Laboral y Cuidado del Personal (Ley Karin)"
+   - "Eje 7: Alianza Familia-Escuela y Redes Territoriales de Quilpué"
+3. Responde con una breve nota y luego un bloque \`\`\`json con un arreglo de objetos con: fechaInicio (YYYY-MM-DD), horaInicio (HH:MM), fechaTermino (YYYY-MM-DD), horaTermino (HH:MM), nombre, objetivo, dimension, letra16D, ejes (array), valor, marcoNormativo, indicador, metaLogro, cobertura, lugar, destinatarios (array), responsable.
+
+EFEMÉRIDES JSON ORIGINALES:
+${JSON.stringify(rawItems)}`;
+
+      const ctrl = new AbortController();
+      try {
+        const reply = await Promise.race([
+          callAIProviderUnified(promptText, ctrl.signal),
+          new Promise((_, reject) => setTimeout(() => { ctrl.abort(); reject(new Error('Tiempo agotado (35s)')); }, 35000))
+        ]);
+
+        const parsed = extractAnyJSONArrayOrObject(reply);
+        const enrichedList = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.efemerides) ? parsed.efemerides : null);
+        if (!enrichedList || enrichedList.length === 0) {
+          throw new Error('Alfred IA no devolvió una lista válida.');
+        }
+
+        const candidates = buildEfemeridesCandidates(enrichedList, { keepExactDates, moveWeekends });
+        renderEfemeridesPreview(candidates);
+        output.textContent = reply.replace(/```json[\s\S]*?```/gi, '').trim() || '✅ Efemérides enriquecidas por Alfred IA listas para sumar.';
+        showToast(`✨ Alfred IA preparó ${candidates.length} efeméride(s) sin tocar tu plan actual.`);
+      } catch (err) {
+        showToast(`⚠️ Fallo IA (${err.message}). Se procesaron automáticamente.`);
+        processEfemeridesAuto();
+      }
+    }
+
+    async function appendSelectedEfemerides(andSyncCalendar = false) {
+      const selected = state.pendingEfemerides.filter(c => c.selected).map(c => c.action);
+      if (selected.length === 0) {
+        showToast('⚠️ Marca al menos una efeméride en la lista para agregar.');
+        return;
+      }
+
+      const existingCountBefore = state.actions.length;
+      const usedCodes = new Set(state.actions.map(a => a.codigo));
+      const addedIds = [];
+
+      const prepared = selected.map(act => {
+        const copy = structuredClone(act);
+        if (usedCodes.has(copy.codigo)) {
+          copy.codigo = generateNextEfemCode(state.actions, usedCodes);
+        } else {
+          usedCodes.add(copy.codigo);
+        }
+        copy.origen = 'efemeride_mineduc';
+        copy.esEfemeride = true;
+        addedIds.push(copy.id);
+        return normalizeActionShape(copy);
+      });
+
+      // Solo se agregan al final, dejando 100% intactas todas las actividades existentes
+      state.actions.push(...prepared);
+      persistPlan();
+
+      document.getElementById('efemeridesPreviewBox').classList.add('hidden');
+      state.pendingEfemerides = [];
+
+      showToast(`✅ Se sumaron ${prepared.length} efeméride(s). Tus ${existingCountBefore} acciones anteriores siguen intactas.`);
+
+      if (andSyncCalendar) {
+        document.getElementById('copilotModal').close();
+        await syncToGoogleCalendar(addedIds);
+      }
+    }
+
+    function computeActionDiffs(oldAction, newAction) {
+      const fields = [
+        { key: 'fechaInicio', label: 'Fecha Inicio' },
+        { key: 'horaInicio', label: 'Hora Inicio' },
+        { key: 'fechaTermino', label: 'Fecha Término' },
+        { key: 'horaTermino', label: 'Hora Término' },
+        { key: 'lugar', label: 'Lugar' },
+        { key: 'responsable', label: 'Responsable' },
+        { key: 'nombre', label: 'Nombre' },
+        { key: 'objetivo', label: 'Objetivo' },
+        { key: 'estado', label: 'Estado' },
+        { key: 'valor', label: 'Valor' }
+      ];
+      const diffs = [];
+      for (const f of fields) {
+        const oldVal = String(oldAction[f.key] || '');
+        const newVal = String(newAction[f.key] || '');
+        if (oldVal !== newVal) {
+          diffs.push({ label: f.label, oldVal, newVal });
+        }
+      }
+      return diffs;
+    }
+
+    function buildModificationEntries(parsedList) {
+      const entries = [];
+      for (const item of parsedList) {
+        if (!item || typeof item !== 'object') continue;
+        const existing = (item.id && state.actions.find(a => a.id === item.id)) ||
+                         (item.codigo && state.actions.find(a => a.codigo === item.codigo)) ||
+                         null;
+
+        if (existing) {
+          if (item.eliminar === true) {
+            entries.push({
+              type: 'delete',
+              existing,
+              updated: null,
+              diffs: [],
+              motivo: item.motivoCambio || 'Eliminación solicitada a Alfred'
+            });
+            continue;
+          }
+
+          const merged = normalizeActionShape({
+            ...existing,
+            ...item,
+            id: existing.id,
+            codigo: existing.codigo,
+            evidencias: existing.evidencias || [],
+            reprogramaciones: existing.reprogramaciones || [],
+            calendarEventId: existing.calendarEventId || '',
+            notificacionesLog: existing.notificacionesLog || {},
+            origen: existing.origen || 'oficial',
+            esEfemeride: Boolean(existing.esEfemeride || existing.origen === 'efemeride_mineduc')
+          });
+
+          const diffs = computeActionDiffs(existing, merged);
+          if (diffs.length > 0) {
+            entries.push({
+              type: 'update',
+              existing,
+              updated: merged,
+              diffs,
+              motivo: item.motivoCambio || 'Modificación solicitada a Alfred'
+            });
+          }
+        } else if (item.nombre && item.fechaInicio) {
+          const usedCodes = new Set(state.actions.map(a => a.codigo));
+          const created = normalizeActionShape({
+            ...item,
+            id: 'act-' + crypto.randomUUID(),
+            codigo: item.codigo || `PGCE-2027-${String(state.actions.length + entries.length + 1).padStart(2, '0')}`,
+            evidencias: [],
+            reprogramaciones: []
+          });
+          if (usedCodes.has(created.codigo)) {
+            created.codigo = generateNextEfemCode(state.actions, usedCodes);
+          }
+          entries.push({
+            type: 'create',
+            existing: null,
+            updated: created,
+            diffs: [{ label: 'Nueva Actividad', oldVal: '—', newVal: `${created.fechaInicio} (${created.horaInicio})` }],
+            motivo: item.motivoCambio || 'Agregada por Alfred'
+          });
+        }
+      }
+      return entries;
+    }
+
+    function renderModificationsPreview(entries) {
+      state.pendingModifications = entries;
+      const box = document.getElementById('alfredModificationsBox');
+      const titleEl = document.getElementById('alfredModsTitle');
+      const listEl = document.getElementById('alfredModsDiffList');
+
+      if (!entries || entries.length === 0) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      titleEl.textContent = `✏️ Modificaciones propuestas por Alfred (${entries.length} actividad/es):`;
+      listEl.innerHTML = entries.map((entry, idx) => {
+        if (entry.type === 'delete') {
+          return `
+            <div class="diff-card is-delete">
+              <label style="display:flex; gap:0.45rem; align-items:flex-start; cursor:pointer;">
+                <input type="checkbox" class="mod-include-cb" data-mod-idx="${idx}" checked style="margin-top:0.2rem;" />
+                <div>
+                  <strong>🗑️ ELIMINAR [${escapeHTML(entry.existing.codigo)}] ${escapeHTML(entry.existing.nombre)}</strong>
+                  <div style="font-size:0.75rem; color:#991b1b;">Motivo: ${escapeHTML(entry.motivo)}</div>
+                </div>
+              </label>
+            </div>
+          `;
+        }
+
+        const target = entry.updated;
+        const badge = entry.type === 'create' ? '➕ NUEVA' : '🔄 MODIFICAR';
+        const diffHtml = entry.diffs.map(d =>
+          `<div>• <strong>${escapeHTML(d.label)}:</strong> <span class="diff-old">${escapeHTML(d.oldVal)}</span> ➔ <span class="diff-new">${escapeHTML(d.newVal)}</span></div>`
+        ).join('');
+
+        return `
+          <div class="diff-card">
+            <label style="display:flex; gap:0.45rem; align-items:flex-start; cursor:pointer;">
+              <input type="checkbox" class="mod-include-cb" data-mod-idx="${idx}" checked style="margin-top:0.2rem;" />
+              <div style="flex:1;">
+                <strong>${badge} [${escapeHTML(target.codigo)}] ${escapeHTML(target.nombre)}</strong>
+                <div style="margin-top:0.25rem;">${diffHtml}</div>
+                <div style="font-size:0.74rem; color:#475569; margin-top:0.2rem;">Motivo: ${escapeHTML(entry.motivo)}</div>
+              </div>
+            </label>
+          </div>
+        `;
+      }).join('');
+
+      box.classList.remove('hidden');
+    }
+
+    async function applyModificationsToStateAndCalendar(andSyncCalendar = false) {
+      const checkedBoxes = Array.from(document.querySelectorAll('.mod-include-cb:checked'));
+      const selectedIndices = new Set(checkedBoxes.map(cb => parseInt(cb.dataset.modIdx, 10)));
+      const toApply = state.pendingModifications.filter((_, idx) => selectedIndices.has(idx));
+
+      if (toApply.length === 0) {
+        showToast('⚠️ Selecciona al menos una modificación para aplicar.');
+        return;
+      }
+
+      const affectedIds = [];
+      let updatedCount = 0;
+      let createdCount = 0;
+      let deletedCount = 0;
+
+      for (const entry of toApply) {
+        if (entry.type === 'delete') {
+          state.actions = state.actions.filter(a => a.id !== entry.existing.id);
+          deletedCount++;
+        } else if (entry.type === 'update') {
+          const idx = state.actions.findIndex(a => a.id === entry.existing.id);
+          if (idx !== -1) {
+            const oldA = state.actions[idx];
+            const newA = structuredClone(entry.updated);
+
+            const scheduleChanged = (
+              oldA.fechaInicio !== newA.fechaInicio ||
+              oldA.fechaTermino !== newA.fechaTermino ||
+              oldA.horaInicio !== newA.horaInicio ||
+              oldA.horaTermino !== newA.horaTermino
+            );
+
+            if (scheduleChanged) {
+              newA.reprogramaciones = Array.isArray(newA.reprogramaciones) ? [...newA.reprogramaciones] : [];
+              newA.reprogramaciones.push({
+                fechaRegistro: new Date().toISOString(),
+                anterior: `${oldA.fechaInicio} (${oldA.horaInicio || '09:00'}) al ${oldA.fechaTermino} (${oldA.horaTermino || '10:30'})`,
+                nueva: `${newA.fechaInicio} (${newA.horaInicio || '09:00'}) al ${newA.fechaTermino} (${newA.horaTermino || '10:30'})`,
+                motivo: entry.motivo || 'Modificación aplicada mediante Alfred'
+              });
+              if (newA.estado === 'Planificada') {
+                newA.estado = 'Reprogramada';
+              }
+              newA.frecuenciaDetalle = `Reprogramada por Alfred • ${newA.fechaInicio} (${newA.horaInicio}-${newA.horaTermino} hrs.)`;
+            }
+
+            state.actions[idx] = newA;
+            affectedIds.push(newA.id);
+            updatedCount++;
+          }
+        } else if (entry.type === 'create') {
+          state.actions.push(entry.updated);
+          affectedIds.push(entry.updated.id);
+          createdCount++;
+        }
+      }
+
+      persistPlan();
+      document.getElementById('alfredModificationsBox').classList.add('hidden');
+      state.pendingModifications = [];
+
+      showToast(`✅ Cambios aplicados: ${updatedCount} modificada(s), ${createdCount} creada(s), ${deletedCount} eliminada(s).`);
+
+      if (andSyncCalendar && affectedIds.length > 0) {
+        document.getElementById('copilotModal').close();
+        await syncToGoogleCalendar(affectedIds);
+      }
+    }
+
+    function tryOfflineSimpleModification(instruction) {
+      const txt = String(instruction || '').trim();
+      if (!txt) return null;
+
+      // Match code like PGCE-2027-04 or EFEM-2027-01
+      const codeMatch = txt.match(/\b((?:PGCE|EFEM)-2027-\d{1,3})\b/i);
+      let target = null;
+      if (codeMatch) {
+        const codeUpper = codeMatch[1].toUpperCase();
+        target = state.actions.find(a => a.codigo.toUpperCase() === codeUpper);
+      } else {
+        const lowerTxt = txt.toLowerCase();
+        target = state.actions.find(a => lowerTxt.includes(a.nombre.toLowerCase().slice(0, 18)));
+      }
+
+      if (!target) return null;
+
+      const updated = structuredClone(target);
+      let changed = false;
+
+      // Date detection
+      const dateMatch = txt.match(/(\d{4}-\d{2}-\d{2}|\d{1,2}[-/]\d{1,2}[-/]\d{4}|\d{1,2}\s+de\s+[a-záéíóú]+(?:\s+de\s+\d{4})?)/i);
+      if (dateMatch) {
+        const newDate = parseFlexibleDate(dateMatch[1]);
+        updated.fechaInicio = newDate;
+        updated.fechaTermino = newDate;
+        changed = true;
+      }
+
+      // Time range detection (e.g., 10:00 a 11:30)
+      const timeRange = txt.match(/(\d{1,2}:\d{2})\s*(?:a|hasta|-)\s*(\d{1,2}:\d{2})/i);
+      if (timeRange) {
+        updated.horaInicio = normalizeTimeStr(timeRange[1], updated.horaInicio);
+        updated.horaTermino = normalizeTimeStr(timeRange[2], updated.horaTermino);
+        changed = true;
+      } else {
+        const singleTime = txt.match(/(?:a las|hora)\s*(\d{1,2}:\d{2})/i);
+        if (singleTime) {
+          updated.horaInicio = normalizeTimeStr(singleTime[1], updated.horaInicio);
+          changed = true;
+        }
+      }
+
+      // Place detection
+      const placeMatch = txt.match(/(?:en el|en la|al|lugar:?)\s+(sal[oó]n multiuso|gimnasio|biblioteca|patio(?:\s+central)?|sala de reuniones|salas de clases)/i);
+      if (placeMatch) {
+        updated.lugar = placeMatch[1].replace(/\b\w/g, c => c.toUpperCase());
+        changed = true;
+      }
+
+      if (!changed) return null;
+      updated.motivoCambio = `Instrucción directa: ${txt}`;
+      return [updated];
+    }
+
     async function askAICopilot() {
       const btnAsk = document.getElementById('btnAskAI');
       const btnCancel = document.getElementById('btnCancelAI');
@@ -3631,12 +4509,28 @@
       const cardBox = document.getElementById('generatedActionBox');
 
       document.getElementById('generatedPlanBatchBox').classList.add('hidden');
+      document.getElementById('alfredModificationsBox').classList.add('hidden');
       cardBox.classList.add('hidden');
       state.lastGeneratedDraft = null;
+      state.pendingModifications = [];
+
+      // Offline simple modification fallback when Gemini key is empty
+      if (provider === 'gemini' && !apiKey && task === 'reajustar_plan') {
+        const offlineParsed = tryOfflineSimpleModification(userPrompt);
+        if (offlineParsed) {
+          const entries = buildModificationEntries(offlineParsed);
+          if (entries.length > 0) {
+            renderModificationsPreview(entries);
+            output.textContent = '🎩 Alfred interpretó tu modificación directa (modo local). Revisa la tarjeta amarilla arriba y confirma para aplicar al calendario.';
+            showToast('✏️ Cambio preparado por Alfred. Confírmalo arriba.');
+            return;
+          }
+        }
+      }
 
       if (provider === 'gemini' && !apiKey) {
         setAIConnectionStatus('error', '🔴 Falta API Key');
-        showToast('⚠️ Ingresa tu Gemini API Key o usa Ollama Local.');
+        showToast('⚠️ Ingresa tu Gemini API Key (o usa Ollama Local). Para cargar efemérides .JSON sin IA usa la sección azul "1. Cargar Efemérides" arriba.');
         return;
       }
       if (apiKey) {
@@ -3673,23 +4567,25 @@
         if (state.actions.length === 0) {
           clearInterval(currentAITimerInterval);
           btnAsk.disabled = false;
-          btnAsk.textContent = '✨ Consultar a Alfred IA';
+          btnAsk.textContent = '✨ Solicitar a Alfred';
           btnCancel.classList.add('hidden');
           timerEl.textContent = '';
           showToast('⚠️ No hay acciones cargadas en el plan actual.');
           return;
         }
         const compactPlan = state.actions.map(a => ({
-          id: a.id, codigo: a.codigo, dimension: a.dimension, letra16D: a.letra16D,
+          id: a.id, codigo: a.codigo, origen: a.origen || 'oficial',
+          dimension: a.dimension, letra16D: a.letra16D,
           ejes: a.ejes, valor: a.valor, nombre: a.nombre, objetivo: a.objetivo,
           indicador: a.indicador, metaLogro: a.metaLogro, lugar: a.lugar,
           destinatarios: a.destinatarios, responsable: a.responsable,
           fechaInicio: a.fechaInicio, horaInicio: a.horaInicio,
-          fechaTermino: a.fechaTermino, horaTermino: a.horaTermino
+          fechaTermino: a.fechaTermino, horaTermino: a.horaTermino,
+          estado: a.estado
         }));
 
         promptText = `Eres Alfred, Agente Planificador de Convivencia Educativa del Colegio Nuestra Señora de las Mercedes (Quilpué).
-Tu tarea es READECUAR el plan actual respetando las reglas operativas y los 7 Ejes Institucionales.
+Tu tarea es realizar ÚNICAMENTE las modificaciones solicitadas sobre las actividades del plan actual (que incluye acciones institucionales PGCE y efemérides Mineduc), sin alterar actividades que no se pidió modificar.
 ${rulesContextBlock}
 INSTRUCCIÓN DEL COORDINADOR:
 "${userPrompt || 'Aplica todas las reglas operativas institucionales sobre el plan actual.'}"
@@ -3698,8 +4594,8 @@ PLAN ACTUAL (JSON):
 ${JSON.stringify(compactPlan)}
 
 SALIDA OBLIGATORIA:
-1. Resumen breve de cambios (máximo 4 líneas).
-2. Un bloque \`\`\`json con el arreglo completo actualizado (conserva "id", "codigo", "ejes", "valor" y "metaLogro"). Ninguna fecha debe caer sábado o domingo.`;
+1. Resumen breve de los cambios realizados (máximo 4 líneas).
+2. Un bloque \`\`\`json con un ARREGLO que contenga SOLO las actividades que sufrieron cambios (conservando EXACTAMENTE su "id" y "codigo" originales, y agregando "motivoCambio" con una breve descripción). Si el usuario pidió eliminar explícitamente una actividad, incluye {"id":"...","codigo":"...","eliminar":true,"motivoCambio":"..."}. Ninguna fecha nueva debe caer sábado o domingo.`;
       } else if (task === 'ingestar_mineduc') {
         promptText = `Actúa como Alfred, Agente Planificador del Colegio Nuestra Señora de las Mercedes (Quilpué), experto en Ley N° 21.809 y Ley N° 21.801 (Modo Aula).
 Analiza estas efemérides/indicaciones del Mineduc 2027:
@@ -3748,16 +4644,19 @@ Entrega una breve explicación normativa (máximo 4 líneas) y luego el bloque \
           timeoutPromise
         ]);
 
-        const jsonMatch = reply.match(/```json\s*([\s\S]*?)```/i) || reply.match(/(\[[\s\S]*\]|\{[\s\S]*\})/);
-        let parsedJson = null;
-        if (jsonMatch) {
-          try { parsedJson = JSON.parse(jsonMatch[1]); } catch (e) { parsedJson = null; }
-        }
-
+        const parsedJson = extractAnyJSONArrayOrObject(reply);
         const cleanText = reply.replace(/```json[\s\S]*?```/gi, '').trim();
         output.textContent = cleanText || reply;
 
-        if (Array.isArray(parsedJson) && parsedJson.length > 0) {
+        if (task === 'reajustar_plan' && Array.isArray(parsedJson)) {
+          const modEntries = buildModificationEntries(parsedJson);
+          if (modEntries.length > 0) {
+            renderModificationsPreview(modEntries);
+            showToast(`✏️ Alfred preparó ${modEntries.length} cambio(s). Revisa y confirma arriba.`);
+          } else {
+            showToast('ℹ️ No se detectaron cambios necesarios sobre el plan actual.');
+          }
+        } else if (Array.isArray(parsedJson) && parsedJson.length > 0) {
           const mappedRaw = parsedJson.map(item => {
             const existing = item.id ? state.actions.find(a => a.id === item.id) : null;
             return normalizeActionShape({
@@ -3765,7 +4664,9 @@ Entrega una breve explicación normativa (máximo 4 líneas) y luego el bloque \
               ...item,
               id: existing ? existing.id : ('act-' + crypto.randomUUID()),
               reprogramaciones: existing ? existing.reprogramaciones : [],
-              evidencias: existing ? existing.evidencias : []
+              evidencias: existing ? existing.evidencias : [],
+              origen: item.origen || (task === 'ingestar_mineduc' ? 'efemeride_mineduc' : 'oficial'),
+              esEfemeride: Boolean(item.esEfemeride || task === 'ingestar_mineduc')
             });
           });
           state.lastGeneratedBatch = applyInstitutionalRulesToActions(mappedRaw);
@@ -3812,7 +4713,7 @@ Entrega una breve explicación normativa (máximo 4 líneas) y luego el bloque \
         currentAIController = null;
         currentAICancelReject = null;
         btnAsk.disabled = false;
-        btnAsk.textContent = '✨ Consultar a Alfred IA';
+        btnAsk.textContent = '✨ Solicitar a Alfred';
         btnCancel.classList.add('hidden');
         timerEl.textContent = '';
       }
@@ -4411,6 +5312,1383 @@ Entrega una breve explicación normativa (máximo 4 líneas) y luego el bloque \
 
     /**
      * =========================================================================
+     * MÓDULO 16: GENERADOR DE ACTA DE ASISTENCIA Y FIRMAS (DOCENTES / ESTUDIANTES)
+     * =========================================================================
+     */
+    const ACTA_STORAGE_KEYS = {
+      MEMBERS: 'nsm_acta_members_v4',
+      LOGO: 'nsm_acta_custom_logo_v5',
+      SHOW_OPTIONAL: 'nsm_acta_show_optional_v4'
+    };
+
+    function detectDefaultActaMode(action) {
+      const dest = Array.isArray(action.destinatarios) ? action.destinatarios : [];
+      const hasStaff = dest.some(d =>
+        d === 'Docentes' || d === 'Asistentes de la Educación' || d === 'Equipo Directivo'
+      );
+      const hasStudents = dest.includes('Estudiantes');
+      if (!hasStaff && hasStudents) return 'estudiantes';
+      return 'docentes';
+    }
+
+    function buildActaDocumentHTML(action) {
+      let savedLogo = '';
+      let savedMembers = null;
+      let savedShowOpt = 'true';
+      try {
+        savedLogo = localStorage.getItem(ACTA_STORAGE_KEYS.LOGO) || '';
+        const rawMembers = localStorage.getItem(ACTA_STORAGE_KEYS.MEMBERS);
+        if (rawMembers) savedMembers = JSON.parse(rawMembers);
+        const rawOpt = localStorage.getItem(ACTA_STORAGE_KEYS.SHOW_OPTIONAL);
+        if (rawOpt !== null) savedShowOpt = rawOpt;
+      } catch (e) {}
+
+      const defaultMode = detectDefaultActaMode(action);
+      const hIni = action.horaInicio || '09:00';
+      const hTer = action.horaTermino || '10:30';
+      const horarioStr = (action.fechaTermino && action.fechaTermino !== action.fechaInicio)
+        ? `${hIni} a ${hTer} hrs. (hasta ${action.fechaTermino})`
+        : `${hIni} a ${hTer} hrs.`;
+      const yearStr = (action.fechaInicio || '2027-03-01').split('-')[0] || '2027';
+
+      const prefill = {
+        mode: defaultMode,
+        codigo: action.codigo || 'PGCE-2027',
+        year: yearStr,
+        docTitle: defaultMode === 'estudiantes'
+          ? 'ACTA DE ASISTENCIA Y FIRMAS — ACTIVIDAD ESTUDIANTIL'
+          : 'ACTA DE ASISTENCIA Y FIRMAS — CAPACITACIÓN / CHARLA',
+        charla: action.nombre || '',
+        fecha: action.fechaInicio || '',
+        horario: horarioStr,
+        relator: action.responsable || 'Coordinación de Convivencia Escolar',
+        lugar: action.lugar || 'Establecimiento Educacional',
+        objetivo: action.objetivo || '',
+        curso: defaultMode === 'estudiantes' ? (action.cobertura || '') : '',
+        cantidadEstudiantes: 35,
+        schoolName: state.schoolName || 'COLEGIO NUESTRA SEÑORA DE LAS MERCEDES'
+      };
+
+      const safePrefillJson = JSON.stringify(prefill).replace(/<\//g, '<\\/');
+      const safeSavedLogoJson = JSON.stringify(savedLogo).replace(/<\//g, '<\\/');
+      const safeSavedMembersJson = JSON.stringify(savedMembers).replace(/<\//g, '<\\/');
+      const safeShowOptJson = JSON.stringify(savedShowOpt === 'true').replace(/<\//g, '<\\/');
+
+      return `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Acta de Asistencia y Firmas — ${escapeHTML(action.codigo)} (${escapeHTML(action.nombre)})</title>
+  <script src="https://cdn.tailwindcss.com"><\/script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Merriweather:wght@700;900&display=swap" rel="stylesheet" />
+
+  <script>
+    function handleLogoLoadError(imgEl) {
+      if (!imgEl) return;
+      imgEl.style.display = 'none';
+      const promptBox = document.getElementById('logoPlaceholderPrompt');
+      if (promptBox) {
+        promptBox.style.display = 'flex';
+      }
+    }
+  <\/script>
+
+  <style>
+    :root {
+      --nsm-burgundy: #722437;
+      --nsm-burgundy-dark: #541827;
+      --nsm-silver: #e5e7eb;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    .letter-sheet {
+      width: 100%;
+      max-width: 21.59cm;
+      min-height: 27.94cm;
+      background: #ffffff;
+      margin: 0 auto;
+      box-shadow: 0 12px 32px -4px rgba(15, 23, 42, 0.14), 0 4px 12px -2px rgba(15, 23, 42, 0.06);
+      border-radius: 6px;
+      padding: 1.2cm 1.4cm;
+      box-sizing: border-box;
+    }
+
+    .acta-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10pt;
+    }
+
+    .acta-table th {
+      background-color: #f8fafc;
+      color: #0f172a;
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 8.5pt;
+      letter-spacing: 0.03em;
+      border: 1.2px solid #1e293b;
+      padding: 6px 8px;
+      text-align: left;
+    }
+
+    .acta-table td {
+      border: 1px solid #334155;
+      padding: 4px 8px;
+      height: 28px;
+      vertical-align: middle;
+    }
+
+    .acta-table.mode-estudiantes td {
+      height: 30px;
+    }
+
+    .acta-table td.col-num {
+      text-align: center;
+      font-weight: 600;
+      width: 24px;
+      min-width: 24px;
+      max-width: 26px;
+      padding-left: 2px;
+      padding-right: 2px;
+    }
+
+    .acta-table th.col-num-th {
+      text-align: center;
+      width: 24px;
+      min-width: 24px;
+      max-width: 26px;
+      padding-left: 2px;
+      padding-right: 2px;
+    }
+
+    .acta-table td.col-firma {
+      width: 28%;
+      min-width: 165px;
+    }
+
+    #institutionalLogo {
+      height: 80px;
+      width: auto;
+      object-fit: contain;
+    }
+
+    [contenteditable="true"]:hover {
+      background-color: #fefce8;
+      outline: 1px dashed #ca8a04;
+    }
+    [contenteditable="true"]:focus {
+      background-color: #fef9c3;
+      outline: 1.5px solid var(--nsm-burgundy);
+    }
+
+    .auto-textarea {
+      resize: none;
+      overflow: hidden;
+      min-height: 24px;
+      line-height: 1.35;
+    }
+
+    tr.row-excluded {
+      opacity: 0.45;
+      background-color: #f8fafc;
+    }
+    tr.row-excluded td {
+      text-decoration: line-through;
+      color: #64748b;
+    }
+    tr.row-excluded td.col-check,
+    tr.row-excluded td.col-actions,
+    tr.row-excluded td.col-firma {
+      text-decoration: none;
+    }
+
+    @page {
+      size: letter portrait;
+      margin: 1.2cm 1.4cm;
+    }
+
+    @media print {
+      html, body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        color: #000000 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .print-only {
+        display: block !important;
+      }
+
+      .letter-sheet {
+        width: 100% !important;
+        max-width: none !important;
+        min-height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+      }
+
+      tr.row-excluded {
+        display: none !important;
+      }
+
+      .acta-table {
+        font-size: 9.5pt !important;
+      }
+
+      .acta-table thead {
+        display: table-header-group;
+      }
+
+      .acta-table tfoot {
+        display: table-footer-group;
+      }
+
+      .acta-table tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      .acta-table th {
+        background-color: #f1f5f9 !important;
+        color: #000000 !important;
+        border: 1.2pt solid #000000 !important;
+        padding: 5px 6px !important;
+      }
+
+      .acta-table td {
+        border: 0.9pt solid #000000 !important;
+        height: 28px !important;
+        padding: 3px 6px !important;
+        color: #000000 !important;
+      }
+
+      .acta-table.mode-estudiantes td {
+        height: 30px !important;
+      }
+
+      input, textarea, [contenteditable="true"] {
+        border: none !important;
+        outline: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        color: #000000 !important;
+      }
+
+      input::placeholder,
+      textarea::placeholder,
+      input::-webkit-input-placeholder,
+      textarea::-webkit-input-placeholder {
+        color: transparent !important;
+        opacity: 0 !important;
+      }
+
+      .meta-box {
+        border: 1.2pt solid #000000 !important;
+        background: #ffffff !important;
+      }
+
+      .meta-row {
+        border-color: #000000 !important;
+      }
+
+      .signature-footer {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
+
+    .hide-optional-cols .col-optional {
+      display: none !important;
+    }
+  </style>
+</head>
+<body class="pb-12">
+
+  <!-- Barra Superior de Gestión (Oculta al imprimir) -->
+  <header class="no-print sticky top-0 z-30 bg-slate-900 text-white shadow-lg border-b border-slate-700">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-3 h-8 rounded-full bg-[#722437] border border-white/40"></div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold tracking-tight">Generador de Actas de Firmas — Colegio NSM Quilpué</h1>
+          <p class="text-xs text-slate-300">Datos precargados desde PGCE 2027 • Elige Docentes/Funcionarios o Estudiantes y presiona Imprimir</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="document.getElementById('logoUploadInput').click()" class="px-3 py-2 text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 rounded-lg border border-slate-600 transition cursor-pointer" title="Adjuntar imagen del logotipo institucional">
+          Cargar Logo
+        </button>
+
+        <button id="topResetLogoBtn" onclick="resetLogoToOriginal()" class="hidden px-3 py-2 text-xs sm:text-sm font-medium bg-rose-900/80 hover:bg-rose-800 text-rose-100 rounded-lg border border-rose-700 transition cursor-pointer" title="Quitar logotipo cargado">
+          Quitar Logo
+        </button>
+
+        <button onclick="addBlankRow()" class="px-3 py-2 text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 rounded-lg border border-slate-600 transition flex items-center gap-1.5 cursor-pointer">
+          <span>+ Fila en blanco</span>
+        </button>
+
+        <button id="toggleOptionalColsBtn" onclick="toggleOptionalColumns()" class="px-3 py-2 text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 rounded-lg border border-slate-600 transition cursor-pointer" title="Mostrar u ocultar columna de Cargo para ampliar espacio de firma">
+          Ocultar Cargo
+        </button>
+
+        <button id="btnSelectAll" onclick="toggleAllSelection(true)" class="px-3 py-2 text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 rounded-lg border border-slate-600 transition cursor-pointer" title="Incluir a todos en la impresión">
+          Seleccionar todos
+        </button>
+
+        <button id="btnDeselectAll" onclick="toggleAllSelection(false)" class="px-3 py-2 text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 rounded-lg border border-slate-600 transition cursor-pointer" title="Desmarcar a todos">
+          Desmarcar todos
+        </button>
+
+        <button id="btnSortAZ" onclick="sortAlphabetically()" class="px-3 py-2 text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 rounded-lg border border-slate-600 transition cursor-pointer" title="Ordenar alfabéticamente por Apellido Paterno">
+          Ordenar A-Z
+        </button>
+
+        <button onclick="window.print()" class="px-4 py-2 text-xs sm:text-sm font-bold bg-[#722437] hover:bg-[#8c2d44] text-white rounded-lg shadow-md border border-white/20 transition flex items-center gap-2 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z" />
+          </svg>
+          <span>Imprimir Acta (Carta)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Panel de Control Rápido (Oculto al imprimir) -->
+  <section class="no-print max-w-[21.59cm] mx-auto mt-5 mb-4 px-4 sm:px-0">
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+
+      <!-- SELECTOR DE MODO: DOCENTES / FUNCIONARIOS VS ESTUDIANTES -->
+      <div class="mb-4 pb-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Tipo de Nómina / Asistentes al Acta</span>
+          <p class="text-xs text-slate-600">Elige si es para personal del colegio (nómina cargada) o para estudiantes (espacios en blanco por curso).</p>
+        </div>
+        <div class="inline-flex rounded-lg border border-slate-300 bg-slate-100 p-1 gap-1">
+          <button type="button" id="modeBtnDocentes" onclick="switchActaMode('docentes')" class="px-3.5 py-1.5 text-xs sm:text-sm font-bold rounded-md transition cursor-pointer">
+            👩‍🏫 Docentes / Funcionarios (39)
+          </button>
+          <button type="button" id="modeBtnEstudiantes" onclick="switchActaMode('estudiantes')" class="px-3.5 py-1.5 text-xs sm:text-sm font-bold rounded-md transition cursor-pointer">
+            🎓 Estudiantes (Lista en Blanco)
+          </button>
+        </div>
+      </div>
+
+      <!-- PANEL DOCENTES / FUNCIONARIOS -->
+      <div id="docentesControlPanel">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <form id="addMemberForm" onsubmit="handleAddMember(event)" class="flex-1 grid grid-cols-1 sm:grid-cols-5 gap-2.5 items-end">
+            <div>
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">Apellido Paterno *</label>
+              <input type="text" id="inputPaterno" required placeholder="Ej: GONZÁLEZ" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#722437] uppercase" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">Apellido Materno</label>
+              <input type="text" id="inputMaterno" placeholder="Ej: PÉREZ" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#722437] uppercase" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">Nombres *</label>
+              <input type="text" id="inputNombres" required placeholder="Ej: MARÍA JOSÉ" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#722437] uppercase" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">Cargo / Estamento</label>
+              <input type="text" id="inputCargo" placeholder="Ej: DOCENTE" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-[#722437] uppercase" />
+            </div>
+            <div>
+              <button type="submit" class="w-full py-1.5 px-3 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm rounded-lg transition shadow-sm cursor-pointer">
+                + Agregar
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- PANEL ESTUDIANTES (CURSO Y CANTIDAD DE ESPACIOS EN BLANCO) -->
+      <div id="estudiantesControlPanel" class="hidden">
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end bg-sky-50/70 border border-sky-200 rounded-lg p-3">
+          <div class="sm:col-span-5">
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-sky-900 mb-1">Curso / Nivel *</label>
+            <input type="text" id="studentCourseInput" list="nsmCoursesList" placeholder="Ej: 7° Básico A, II° Medio B..." class="w-full px-3 py-1.5 text-sm border border-sky-300 rounded-lg bg-white focus:outline-none focus:border-[#722437]" oninput="syncStudentCourseMetadata()" />
+            <datalist id="nsmCoursesList">
+              <option value="Pre-Kínder"></option>
+              <option value="Kínder"></option>
+              <option value="1° Básico A"></option>
+              <option value="1° Básico B"></option>
+              <option value="2° Básico A"></option>
+              <option value="2° Básico B"></option>
+              <option value="3° Básico A"></option>
+              <option value="3° Básico B"></option>
+              <option value="4° Básico A"></option>
+              <option value="4° Básico B"></option>
+              <option value="5° Básico A"></option>
+              <option value="5° Básico B"></option>
+              <option value="6° Básico A"></option>
+              <option value="6° Básico B"></option>
+              <option value="7° Básico A"></option>
+              <option value="7° Básico B"></option>
+              <option value="8° Básico A"></option>
+              <option value="8° Básico B"></option>
+              <option value="I° Medio A"></option>
+              <option value="I° Medio B"></option>
+              <option value="II° Medio A"></option>
+              <option value="II° Medio B"></option>
+              <option value="III° Medio A"></option>
+              <option value="III° Medio B"></option>
+              <option value="IV° Medio A"></option>
+              <option value="IV° Medio B"></option>
+              <option value="Educación Vespertina"></option>
+            </datalist>
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-sky-900 mb-1">Cantidad de Estudiantes *</label>
+            <input type="number" id="studentCountInput" min="1" max="80" value="35" class="w-full px-3 py-1.5 text-sm border border-sky-300 rounded-lg bg-white focus:outline-none focus:border-[#722437]" onchange="applyStudentRowsCount()" />
+          </div>
+          <div class="sm:col-span-4 flex flex-wrap gap-1.5 items-center">
+            <button type="button" onclick="applyStudentRowsCount()" class="px-3 py-1.5 bg-[#722437] hover:bg-[#8c2d44] text-white font-semibold text-xs sm:text-sm rounded-lg transition cursor-pointer">
+              Generar Espacios
+            </button>
+            <button type="button" onclick="setStudentPresetCount(30)" class="px-2 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 text-xs font-semibold rounded-md cursor-pointer">30</button>
+            <button type="button" onclick="setStudentPresetCount(35)" class="px-2 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 text-xs font-semibold rounded-md cursor-pointer">35</button>
+            <button type="button" onclick="setStudentPresetCount(40)" class="px-2 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 text-xs font-semibold rounded-md cursor-pointer">40</button>
+            <button type="button" onclick="setStudentPresetCount(45)" class="px-2 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 text-xs font-semibold rounded-md cursor-pointer">45</button>
+          </div>
+          <div class="sm:col-span-12 text-xs text-sky-900">
+            ✨ La lista queda completamente en blanco para que cada estudiante escriba su <strong>Nombre Completo</strong> y estampe su <strong>Firma</strong>.
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de estado y restauración -->
+      <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+        <div class="flex items-center gap-4">
+          <span id="statusSummaryLabel">Asistentes activos en acta: <strong id="activeCountBadge" class="text-[#722437] text-sm">39</strong> / <span id="totalCountBadge">39</span></span>
+          <span class="hidden sm:inline text-slate-400">|</span>
+          <span id="statusHintLabel" class="hidden sm:inline text-slate-500">Haz clic sobre cualquier nombre en la tabla para editarlo directamente.</span>
+        </div>
+
+        <div id="docentesRestoreBox" class="flex items-center gap-3">
+          <button type="button" onclick="confirmRestoreDefault()" class="text-rose-700 hover:text-rose-900 font-medium underline cursor-pointer">
+            Restaurar lista original (39)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="confirmBanner" class="hidden mt-3 bg-amber-50 border border-amber-300 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-amber-950 shadow-sm">
+      <span id="confirmMessage" class="font-medium">¿Deseas restaurar la nómina original de 39 integrantes? Se perderán los cambios manuales.</span>
+      <div class="flex items-center gap-2">
+        <button onclick="executeRestoreDefault()" class="px-3 py-1.5 bg-rose-700 hover:bg-rose-800 text-white font-semibold rounded-lg cursor-pointer">Sí, restaurar</button>
+        <button onclick="closeConfirmBanner()" class="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-medium rounded-lg cursor-pointer">Cancelar</button>
+      </div>
+    </div>
+
+    <div id="toastBanner" class="hidden mt-2 bg-slate-800 text-white text-xs px-3.5 py-2 rounded-lg shadow-md flex items-center justify-between">
+      <span id="toastText">Guardado correctamente</span>
+    </div>
+  </section>
+
+  <!-- DOCUMENTO IMPRIMIBLE FORMATO CARTA -->
+  <main class="px-2 sm:px-0">
+    <div class="letter-sheet" id="printableSheet">
+
+      <!-- ENCABEZADO INSTITUCIONAL -->
+      <div class="flex items-center justify-between gap-4 pb-3 border-b-2 border-[#722437]">
+        <div class="relative flex-shrink-0 flex flex-col items-center justify-center">
+          <div id="logoContainer" onclick="document.getElementById('logoUploadInput').click()" class="flex items-center justify-center cursor-pointer" title="Haz clic para adjuntar o cambiar el logo institucional">
+            <img
+              id="institutionalLogo"
+              src="image_f5f08b.png"
+              alt="Logo Colegio NSM Quilpué"
+              style="height: 80px; width: auto; object-fit: contain; display: block;"
+              onerror="handleLogoLoadError(this)"
+            />
+
+            <div
+              id="logoPlaceholderPrompt"
+              style="display: none; height: 76px; width: 76px;"
+              class="no-print border-2 border-dashed border-slate-400 hover:border-[#722437] rounded-lg flex-col items-center justify-center text-center p-1.5 bg-slate-50 hover:bg-rose-50/40 transition"
+            >
+              <svg class="w-5 h-5 text-[#722437] mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              </svg>
+              <span class="text-[9.5px] font-bold leading-tight text-slate-700">Adjuntar Logo</span>
+            </div>
+          </div>
+
+          <input type="file" id="logoUploadInput" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
+        </div>
+
+        <div class="flex-1 text-center">
+          <p class="text-xs sm:text-sm font-extrabold tracking-wider uppercase text-[#722437]" id="headerSchoolName">
+            COLEGIO NUESTRA SEÑORA DE LAS MERCEDES
+          </p>
+          <p class="text-[11px] font-semibold text-slate-700 mt-0.5">
+            Quilpué • Coordinación de Convivencia Escolar · Carlos Ibáñez 01181, Quilpué
+          </p>
+          <h2
+            id="docTitleEditable"
+            contenteditable="true"
+            spellcheck="false"
+            class="text-sm sm:text-base font-extrabold text-slate-900 uppercase tracking-tight mt-1 leading-snug px-1 rounded"
+            title="Haz clic para editar el título del acta"
+          >
+            ACTA DE ASISTENCIA Y FIRMAS — CAPACITACIÓN / CHARLA
+          </h2>
+        </div>
+
+        <div class="hidden sm:flex flex-col items-end justify-center text-right text-[10px] text-slate-500 border-l border-slate-200 pl-3">
+          <span class="font-semibold text-slate-700 uppercase">Reg. Interno</span>
+          <span id="headerCodeBadge">NSM-CAP</span>
+          <span id="headerYearBadge">2027</span>
+        </div>
+      </div>
+
+      <!-- BLOQUE DE METADATOS EDITABLES -->
+      <div class="meta-box mt-3 mb-3.5 border border-slate-700 rounded-sm overflow-hidden text-xs">
+        <div class="meta-row flex flex-col sm:flex-row border-b border-slate-700 bg-slate-50/70">
+          <div class="sm:w-44 px-2.5 py-2 font-bold uppercase text-[11px] text-slate-800 bg-slate-100 sm:border-r border-slate-700 flex items-center">
+            Nombre de la Charla / Capacitación:
+          </div>
+          <div class="flex-1 px-2.5 py-1.5 flex items-center">
+            <input
+              type="text"
+              id="metaCharla"
+              placeholder="Escriba aquí el nombre de la charla o capacitación..."
+              class="w-full font-bold text-sm text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none bg-transparent"
+            />
+          </div>
+        </div>
+
+        <div class="meta-row grid grid-cols-1 sm:grid-cols-2 border-b border-slate-700">
+          <div class="flex border-b sm:border-b-0 sm:border-r border-slate-700">
+            <div class="w-32 sm:w-44 px-2.5 py-1.5 font-bold uppercase text-[10.5px] text-slate-800 bg-slate-100 border-r border-slate-700 flex items-center">
+              Fecha:
+            </div>
+            <div class="flex-1 px-2.5 py-1.5 flex items-center gap-1">
+              <input
+                type="date"
+                id="metaFechaInput"
+                class="no-print text-xs font-medium text-slate-900 focus:outline-none bg-transparent w-full"
+                onchange="handleDateChange()"
+              />
+              <button
+                type="button"
+                id="clearFechaBtn"
+                onclick="clearDateField()"
+                title="Dejar fecha en blanco"
+                class="no-print hidden text-slate-400 hover:text-rose-600 text-xs font-bold px-1 cursor-pointer"
+              >&times;</button>
+              <span id="metaFechaPrint" class="hidden print-only font-semibold text-xs text-black"></span>
+            </div>
+          </div>
+
+          <div class="flex">
+            <div class="w-32 sm:w-36 px-2.5 py-1.5 font-bold uppercase text-[10.5px] text-slate-800 bg-slate-100 border-r border-slate-700 flex items-center">
+              Horario / Duración:
+            </div>
+            <div class="flex-1 px-2.5 py-1.5 flex items-center">
+              <input
+                type="text"
+                id="metaHorario"
+                placeholder="Ej: 15:30 a 17:00 hrs. (90 min)"
+                class="w-full text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none bg-transparent"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="meta-row grid grid-cols-1 sm:grid-cols-2 border-b border-slate-700">
+          <div class="flex border-b sm:border-b-0 sm:border-r border-slate-700">
+            <div class="w-32 sm:w-44 px-2.5 py-1.5 font-bold uppercase text-[10.5px] text-slate-800 bg-slate-100 border-r border-slate-700 flex items-center">
+              Relator(a) / Responsable:
+            </div>
+            <div class="flex-1 px-2.5 py-1.5 flex items-center">
+              <input
+                type="text"
+                id="metaRelator"
+                placeholder="Ej: Coordinación de Convivencia Escolar"
+                class="w-full text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none bg-transparent"
+                oninput="updateRelatorFooter()"
+              />
+            </div>
+          </div>
+
+          <div class="flex">
+            <div class="w-32 sm:w-36 px-2.5 py-1.5 font-bold uppercase text-[10.5px] text-slate-800 bg-slate-100 border-r border-slate-700 flex items-center">
+              Lugar / Dependencia:
+            </div>
+            <div class="flex-1 px-2.5 py-1.5 flex items-center">
+              <input
+                type="text"
+                id="metaLugar"
+                placeholder="Ej: Biblioteca / Sala de Profesores"
+                class="w-full text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none bg-transparent"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- FILA CURSO / NIVEL (VISIBLE EN MODO ESTUDIANTES) -->
+        <div id="metaCursoRow" class="hidden meta-row flex flex-col sm:flex-row border-b border-slate-700 bg-sky-50/40">
+          <div class="sm:w-44 px-2.5 py-1.5 font-bold uppercase text-[10.5px] text-slate-800 bg-slate-100 sm:border-r border-slate-700 flex items-center">
+            Curso / Nivel:
+          </div>
+          <div class="flex-1 px-2.5 py-1.5 flex items-center">
+            <input
+              type="text"
+              id="metaCurso"
+              placeholder="Ej: 7° Básico A"
+              class="w-full text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none bg-transparent"
+              oninput="syncCursoFromMeta()"
+            />
+          </div>
+        </div>
+
+        <div class="meta-row flex flex-col sm:flex-row">
+          <div class="sm:w-44 px-2.5 py-1.5 font-bold uppercase text-[10.5px] text-slate-800 bg-slate-100 sm:border-r border-slate-700 flex items-center">
+            Temática / Objetivo:
+          </div>
+          <div class="flex-1 px-2.5 py-1.5 flex items-center">
+            <textarea
+              id="metaObjetivo"
+              rows="1"
+              placeholder="Breve descripción de los contenidos o propósito de la jornada (opcional)..."
+              class="auto-textarea w-full text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none bg-transparent"
+              oninput="autoResizeTextarea(this)"
+            ></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- TABLA DE ASISTENCIA Y FIRMAS -->
+      <div class="w-full overflow-x-auto">
+        <table class="acta-table" id="attendanceTable">
+          <thead id="attendanceHead"></thead>
+          <tbody id="attendanceBody"></tbody>
+        </table>
+      </div>
+
+      <!-- PIE DE FIRMA INSTITUCIONAL -->
+      <div class="signature-footer mt-10 pt-4">
+        <div class="grid grid-cols-2 gap-10 items-end">
+          <div class="text-center px-4">
+            <div class="border-b border-slate-900 h-12 mb-1.5"></div>
+            <p class="text-xs font-bold uppercase text-slate-900">Firma Responsable / Coordinación de Convivencia Escolar</p>
+            <p id="footerRelatorName" class="text-[10.5px] text-slate-600 mt-0.5">Colegio Nuestra Señora de las Mercedes</p>
+          </div>
+
+          <div class="text-center px-4">
+            <div class="border-b border-slate-900 h-12 mb-1.5"></div>
+            <p class="text-xs font-bold uppercase text-slate-900">Timbre Institucional / V°B° Dirección</p>
+            <p class="text-[10.5px] text-slate-600 mt-0.5">Quilpué — Chile</p>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-2 border-t border-slate-300 flex items-center justify-between text-[9.5px] text-slate-500">
+          <span>Colegio Nuestra Señora de las Mercedes · Quilpué</span>
+          <span id="footerTotalSummary">Total asistentes registrados en nómina: <strong id="footerTotalPrinted" class="text-slate-800">39</strong></span>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    const EVENT_PREFILL = ${safePrefillJson};
+    const PRELOADED_SAVED_LOGO = ${safeSavedLogoJson};
+    const PRELOADED_SAVED_MEMBERS = ${safeSavedMembersJson};
+    const PRELOADED_SHOW_OPT = ${safeShowOptJson};
+
+    const DEFAULT_MEMBERS = [
+      { paterno: "GONZALEZ", materno: "ALIAGA", nombres: "VERONICA" },
+      { paterno: "GOMEZ", materno: "RUBILAR", nombres: "YASNA" },
+      { paterno: "MARTINEZ", materno: "VERA", nombres: "VALERIA" },
+      { paterno: "ROMERO", materno: "RIVEROS", nombres: "MILITZA" },
+      { paterno: "SALAS", materno: "FIGUEROA", nombres: "MARÍA PAZ" },
+      { paterno: "SALGADO", materno: "MORENO", nombres: "EVA" },
+      { paterno: "SARZOSA", materno: "NAVARRO", nombres: "JOSEFINA" },
+      { paterno: "VALENZUELA", materno: "VILLALÓN", nombres: "STEPHANIE" },
+      { paterno: "VERDEJO", materno: "GODOY", nombres: "CAROLINA" },
+      { paterno: "VIDAL", materno: "CRUZ", nombres: "VALENTINA" },
+      { paterno: "VILLARROEL", materno: "CATALAN", nombres: "SANDRA" },
+      { paterno: "ZAPATA", materno: "CASTILLO", nombres: "GABRIELA" },
+      { paterno: "BARRERA", materno: "OTTESEN", nombres: "JAVIERA" },
+      { paterno: "BUSTOS", materno: "CASTILLO", nombres: "JOSÉ" },
+      { paterno: "CARI", materno: "CORONADO", nombres: "CRISTIAN" },
+      { paterno: "CARRASCO", materno: "LAVANDERO", nombres: "SEBASTIÁN" },
+      { paterno: "GATICA", materno: "BÓRQUEZ", nombres: "LUZ MARÍA" },
+      { paterno: "GNECCO", materno: "ALMONACID", nombres: "MARÍA PIA" },
+      { paterno: "HURTADO", materno: "GODOY", nombres: "FRANCISCA" },
+      { paterno: "HURTADO", materno: "QUIROZ", nombres: "ISABEL" },
+      { paterno: "LIRA", materno: "PARRA", nombres: "MARCELA" },
+      { paterno: "LOBOS", materno: "ACEVEDO", nombres: "VICTORIA" },
+      { paterno: "MARTÍNEZ", materno: "MERINO", nombres: "CHRISTIAN" },
+      { paterno: "MIRANDA", materno: "CARTES", nombres: "SANDRA" },
+      { paterno: "MORALES", materno: "VILLARROEL", nombres: "RICARDO" },
+      { paterno: "MUÑOZ", materno: "VERA", nombres: "SILVIA" },
+      { paterno: "ORTÍZ", materno: "MORAN", nombres: "BETSABETH" },
+      { paterno: "ORTIZ", materno: "SALGADO", nombres: "LILIANA" },
+      { paterno: "PÁVEZ", materno: "GONZÁLEZ", nombres: "LORETO" },
+      { paterno: "PÉREZ", materno: "MELO", nombres: "JORGE" },
+      { paterno: "SALGADO", materno: "ORTIZ", nombres: "PAMELA" },
+      { paterno: "TAPIA", materno: "REINOSO", nombres: "DANIELA" },
+      { paterno: "VALENZUELA", materno: "MORALES", nombres: "CARLA" },
+      { paterno: "VILLARROEL", materno: "CATALAN", nombres: "PATRICIA" },
+      { paterno: "AGUILAR", materno: "GONZÁLEZ", nombres: "CRISTOBAL" },
+      { paterno: "ASTUDILLO", materno: "GONZÁLEZ", nombres: "BRYAN" },
+      { paterno: "CARVAJAL", materno: "OLIVARES", nombres: "AYLINE" },
+      { paterno: "CERDA", materno: "NÚÑEZ", nombres: "ISABEL" },
+      { paterno: "FERREIRA", materno: "ÁLVAREZ", nombres: "GIOVANNI" }
+    ];
+
+    const STORAGE_KEYS = {
+      MEMBERS: 'nsm_acta_members_v4',
+      LOGO: 'nsm_acta_custom_logo_v5',
+      SHOW_OPTIONAL: 'nsm_acta_show_optional_v4'
+    };
+
+    const ORIGINAL_LOGO_SRC = 'image_f5f08b.png';
+
+    let actaMode = EVENT_PREFILL.mode || 'docentes';
+    let members = [];
+    let studentRows = [];
+    let showOptionalCols = PRELOADED_SHOW_OPT !== false;
+
+    function persistSafe(key, valStr) {
+      try { localStorage.setItem(key, valStr); } catch (e) {}
+      try {
+        if (window.opener && !window.opener.closed) {
+          window.opener.postMessage({ type: 'PGCE_ACTA_SYNC', key, value: valStr }, '*');
+        }
+      } catch (e) {}
+    }
+
+    function removeSafe(key) {
+      try { localStorage.removeItem(key); } catch (e) {}
+      try {
+        if (window.opener && !window.opener.closed) {
+          window.opener.postMessage({ type: 'PGCE_ACTA_REMOVE', key }, '*');
+        }
+      } catch (e) {}
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      applyOptionalColsState();
+      loadMembers();
+      buildStudentRows(EVENT_PREFILL.cantidadEstudiantes || 35);
+      applyPrefillMetadata();
+      loadCustomLogo();
+      switchActaMode(actaMode, true);
+    });
+
+    function createInitialMembersList() {
+      return DEFAULT_MEMBERS.map((m, idx) => ({
+        id: 'member_' + idx + '_' + Date.now(),
+        paterno: m.paterno,
+        materno: m.materno,
+        nombres: m.nombres,
+        cargo: '',
+        selected: true,
+        isBlank: false
+      }));
+    }
+
+    function loadMembers() {
+      if (Array.isArray(PRELOADED_SAVED_MEMBERS) && PRELOADED_SAVED_MEMBERS.length > 0) {
+        members = PRELOADED_SAVED_MEMBERS;
+        return;
+      }
+      try {
+        const saved = localStorage.getItem(STORAGE_KEYS.MEMBERS);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            members = parsed;
+            return;
+          }
+        }
+      } catch (e) {}
+      members = createInitialMembersList();
+      saveMembers();
+    }
+
+    function saveMembers() {
+      persistSafe(STORAGE_KEYS.MEMBERS, JSON.stringify(members));
+    }
+
+    function buildStudentRows(count) {
+      const n = Math.max(1, Math.min(80, parseInt(count, 10) || 35));
+      const newRows = [];
+      for (let i = 0; i < n; i++) {
+        newRows.push({
+          id: 'stu_' + i + '_' + Date.now(),
+          nombreCompleto: (studentRows[i] && studentRows[i].nombreCompleto) ? studentRows[i].nombreCompleto : '',
+          selected: true
+        });
+      }
+      studentRows = newRows;
+    }
+
+    function switchActaMode(mode, isInit = false) {
+      actaMode = mode === 'estudiantes' ? 'estudiantes' : 'docentes';
+      const isEst = actaMode === 'estudiantes';
+
+      const btnDoc = document.getElementById('modeBtnDocentes');
+      const btnEst = document.getElementById('modeBtnEstudiantes');
+      if (isEst) {
+        btnEst.className = 'px-3.5 py-1.5 text-xs sm:text-sm font-bold rounded-md bg-[#722437] text-white shadow-sm transition cursor-pointer';
+        btnDoc.className = 'px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-md text-slate-700 hover:bg-white/70 transition cursor-pointer';
+      } else {
+        btnDoc.className = 'px-3.5 py-1.5 text-xs sm:text-sm font-bold rounded-md bg-[#722437] text-white shadow-sm transition cursor-pointer';
+        btnEst.className = 'px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-md text-slate-700 hover:bg-white/70 transition cursor-pointer';
+      }
+
+      document.getElementById('docentesControlPanel').classList.toggle('hidden', isEst);
+      document.getElementById('estudiantesControlPanel').classList.toggle('hidden', !isEst);
+      document.getElementById('docentesRestoreBox').classList.toggle('hidden', isEst);
+      document.getElementById('metaCursoRow').classList.toggle('hidden', !isEst);
+
+      document.getElementById('toggleOptionalColsBtn').classList.toggle('hidden', isEst);
+      document.getElementById('btnSelectAll').classList.toggle('hidden', isEst);
+      document.getElementById('btnDeselectAll').classList.toggle('hidden', isEst);
+      document.getElementById('btnSortAZ').classList.toggle('hidden', isEst);
+
+      const titleEl = document.getElementById('docTitleEditable');
+      if (titleEl && (!isInit || !titleEl.textContent.trim())) {
+        titleEl.textContent = isEst
+          ? 'ACTA DE ASISTENCIA Y FIRMAS — ACTIVIDAD ESTUDIANTIL'
+          : 'ACTA DE ASISTENCIA Y FIRMAS — CAPACITACIÓN / CHARLA';
+      } else if (titleEl && !isInit) {
+        titleEl.textContent = isEst
+          ? 'ACTA DE ASISTENCIA Y FIRMAS — ACTIVIDAD ESTUDIANTIL'
+          : 'ACTA DE ASISTENCIA Y FIRMAS — CAPACITACIÓN / CHARLA';
+      }
+
+      if (isEst) {
+        const courseInput = document.getElementById('studentCourseInput');
+        const metaCourse = document.getElementById('metaCurso');
+        if (courseInput && metaCourse) {
+          if (!courseInput.value && metaCourse.value) courseInput.value = metaCourse.value;
+          metaCourse.value = courseInput.value;
+        }
+        document.getElementById('statusHintLabel').textContent = 'Lista en blanco lista para imprimir: cada estudiante anota su nombre y firma.';
+      } else {
+        document.getElementById('statusHintLabel').textContent = 'Haz clic sobre cualquier nombre en la tabla para editarlo directamente.';
+      }
+
+      renderTable();
+    }
+
+    function applyStudentRowsCount() {
+      const inp = document.getElementById('studentCountInput');
+      const count = Math.max(1, Math.min(80, parseInt(inp.value, 10) || 35));
+      inp.value = count;
+      buildStudentRows(count);
+      renderTable();
+      showToast('Espacios generados para ' + count + ' estudiantes.');
+    }
+
+    function setStudentPresetCount(n) {
+      const inp = document.getElementById('studentCountInput');
+      inp.value = n;
+      applyStudentRowsCount();
+    }
+
+    function syncStudentCourseMetadata() {
+      const courseVal = document.getElementById('studentCourseInput').value;
+      const metaCourse = document.getElementById('metaCurso');
+      if (metaCourse) metaCourse.value = courseVal;
+      updateFooterSummary();
+    }
+
+    function syncCursoFromMeta() {
+      const metaCourse = document.getElementById('metaCurso');
+      const courseInput = document.getElementById('studentCourseInput');
+      if (courseInput && metaCourse) courseInput.value = metaCourse.value;
+      updateFooterSummary();
+    }
+
+    function updateFooterSummary() {
+      const summaryEl = document.getElementById('footerTotalSummary');
+      if (!summaryEl) return;
+      if (actaMode === 'estudiantes') {
+        const cursoTxt = (document.getElementById('metaCurso')?.value || '').trim();
+        summaryEl.innerHTML = 'Total estudiantes considerados en acta: <strong id="footerTotalPrinted" class="text-slate-800">' + studentRows.length + '</strong>' +
+          (cursoTxt ? ' · Curso: <strong class="text-slate-800">' + cursoTxt.replace(/</g, '&lt;') + '</strong>' : '');
+      } else {
+        const totalActive = members.filter(m => m.selected).length;
+        summaryEl.innerHTML = 'Total asistentes registrados en nómina: <strong id="footerTotalPrinted" class="text-slate-800">' + totalActive + '</strong>';
+      }
+    }
+
+    function renderTable() {
+      const table = document.getElementById('attendanceTable');
+      const thead = document.getElementById('attendanceHead');
+      const tbody = document.getElementById('attendanceBody');
+      thead.innerHTML = '';
+      tbody.innerHTML = '';
+
+      if (actaMode === 'estudiantes') {
+        table.classList.add('mode-estudiantes');
+        thead.innerHTML = \`
+          <tr>
+            <th class="col-num-th">N°</th>
+            <th class="w-[62%]">Nombre Completo del Estudiante (Apellidos y Nombres)</th>
+            <th class="w-[34%] text-center">Firma</th>
+            <th class="no-print w-7 text-center" title="Eliminar fila">Acción</th>
+          </tr>
+        \`;
+
+        studentRows.forEach((stu, idx) => {
+          const tr = document.createElement('tr');
+
+          const tdNum = document.createElement('td');
+          tdNum.className = 'col-num';
+          tdNum.textContent = idx + 1;
+          tr.appendChild(tdNum);
+
+          const tdName = document.createElement('td');
+          tdName.contentEditable = 'true';
+          tdName.spellcheck = false;
+          tdName.className = 'font-medium uppercase text-slate-900';
+          tdName.textContent = stu.nombreCompleto || '';
+          tdName.addEventListener('blur', () => {
+            stu.nombreCompleto = tdName.textContent.trim().toUpperCase();
+            tdName.textContent = stu.nombreCompleto;
+          });
+          tdName.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); tdName.blur(); }
+          });
+          tr.appendChild(tdName);
+
+          const tdFirma = document.createElement('td');
+          tdFirma.className = 'col-firma';
+          tr.appendChild(tdFirma);
+
+          const tdAction = document.createElement('td');
+          tdAction.className = 'no-print col-actions text-center';
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.innerHTML = '&times;';
+          delBtn.title = 'Eliminar fila';
+          delBtn.className = 'text-slate-400 hover:text-rose-600 font-bold text-base leading-none px-1.5 py-0.5 rounded transition cursor-pointer';
+          delBtn.addEventListener('click', () => {
+            studentRows.splice(idx, 1);
+            document.getElementById('studentCountInput').value = studentRows.length;
+            renderTable();
+          });
+          tdAction.appendChild(delBtn);
+          tr.appendChild(tdAction);
+
+          tbody.appendChild(tr);
+        });
+
+        document.getElementById('activeCountBadge').textContent = studentRows.length;
+        document.getElementById('totalCountBadge').textContent = studentRows.length;
+        updateFooterSummary();
+        return;
+      }
+
+      table.classList.remove('mode-estudiantes');
+      thead.innerHTML = \`
+        <tr>
+          <th class="no-print w-7 text-center" title="Incluir en el acta impresa">
+            <input type="checkbox" id="masterCheckbox" checked onchange="toggleAllSelection(this.checked)" class="w-3.5 h-3.5 accent-[#722437] cursor-pointer" />
+          </th>
+          <th class="col-num-th">N°</th>
+          <th class="w-[16%]">Apellido Paterno</th>
+          <th class="w-[16%]">Apellido Materno</th>
+          <th class="w-[21%]">Nombres</th>
+          <th class="col-optional w-[19%]">Cargo / Estamento</th>
+          <th class="w-[28%] text-center">Firma</th>
+          <th class="no-print w-7 text-center" title="Eliminar fila">Acción</th>
+        </tr>
+      \`;
+
+      let activeNumber = 0;
+      let totalActive = 0;
+
+      members.forEach((member, index) => {
+        if (member.selected) {
+          activeNumber++;
+          totalActive++;
+        }
+
+        const tr = document.createElement('tr');
+        if (!member.selected) tr.classList.add('row-excluded');
+
+        const tdCheck = document.createElement('td');
+        tdCheck.className = 'no-print col-check text-center';
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = member.selected;
+        checkbox.className = 'w-3.5 h-3.5 accent-[#722437] cursor-pointer';
+        checkbox.addEventListener('change', () => {
+          member.selected = checkbox.checked;
+          saveMembers();
+          renderTable();
+        });
+        tdCheck.appendChild(checkbox);
+        tr.appendChild(tdCheck);
+
+        const tdNum = document.createElement('td');
+        tdNum.className = 'col-num';
+        tdNum.textContent = member.selected ? activeNumber : '—';
+        tr.appendChild(tdNum);
+
+        ['paterno', 'materno', 'nombres', 'cargo'].forEach((field) => {
+          const td = document.createElement('td');
+          td.contentEditable = 'true';
+          td.spellcheck = false;
+          const isOptional = (field === 'cargo');
+          td.className = isOptional
+            ? 'col-optional text-[9pt] uppercase text-slate-800'
+            : 'font-medium uppercase text-slate-900';
+          td.textContent = member[field] || '';
+
+          td.addEventListener('blur', () => {
+            const newValue = td.textContent.trim().toUpperCase();
+            if (member[field] !== newValue) {
+              member[field] = newValue;
+              td.textContent = newValue;
+              saveMembers();
+            }
+          });
+          td.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); td.blur(); }
+          });
+
+          tr.appendChild(td);
+        });
+
+        const tdFirma = document.createElement('td');
+        tdFirma.className = 'col-firma';
+        tr.appendChild(tdFirma);
+
+        const tdAction = document.createElement('td');
+        tdAction.className = 'no-print col-actions text-center';
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.innerHTML = '&times;';
+        delBtn.title = 'Eliminar esta fila';
+        delBtn.className = 'text-slate-400 hover:text-rose-600 font-bold text-base leading-none px-1.5 py-0.5 rounded transition cursor-pointer';
+        delBtn.addEventListener('click', () => {
+          members.splice(index, 1);
+          saveMembers();
+          renderTable();
+          showToast('Fila eliminada de la nómina.');
+        });
+        tdAction.appendChild(delBtn);
+        tr.appendChild(tdAction);
+
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('activeCountBadge').textContent = totalActive;
+      document.getElementById('totalCountBadge').textContent = members.length;
+      updateFooterSummary();
+
+      const masterCheckbox = document.getElementById('masterCheckbox');
+      if (masterCheckbox) {
+        if (members.length === 0 || totalActive === 0) {
+          masterCheckbox.checked = false;
+          masterCheckbox.indeterminate = false;
+        } else if (totalActive === members.length) {
+          masterCheckbox.checked = true;
+          masterCheckbox.indeterminate = false;
+        } else {
+          masterCheckbox.checked = false;
+          masterCheckbox.indeterminate = true;
+        }
+      }
+    }
+
+    function handleAddMember(event) {
+      event.preventDefault();
+      const inputPaterno = document.getElementById('inputPaterno');
+      const inputMaterno = document.getElementById('inputMaterno');
+      const inputNombres = document.getElementById('inputNombres');
+      const inputCargo = document.getElementById('inputCargo');
+
+      const paterno = inputPaterno.value.trim().toUpperCase();
+      const materno = inputMaterno.value.trim().toUpperCase();
+      const nombres = inputNombres.value.trim().toUpperCase();
+      const cargo = inputCargo ? inputCargo.value.trim().toUpperCase() : '';
+
+      if (!paterno || !nombres) return;
+
+      members.push({
+        id: 'custom_' + Date.now(),
+        paterno, materno, nombres, cargo,
+        selected: true, isBlank: false
+      });
+
+      saveMembers();
+      renderTable();
+
+      inputPaterno.value = '';
+      inputMaterno.value = '';
+      inputNombres.value = '';
+      if (inputCargo) inputCargo.value = '';
+      inputPaterno.focus();
+      showToast('Integrante agregado: ' + paterno + ' ' + materno + ', ' + nombres);
+    }
+
+    function addBlankRow() {
+      if (actaMode === 'estudiantes') {
+        studentRows.push({ id: 'stu_' + Date.now(), nombreCompleto: '', selected: true });
+        document.getElementById('studentCountInput').value = studentRows.length;
+        renderTable();
+        showToast('Se agregó una fila en blanco para estudiante.');
+        return;
+      }
+      members.push({
+        id: 'blank_' + Date.now(),
+        paterno: '', materno: '', nombres: '', cargo: '',
+        selected: true, isBlank: true
+      });
+      saveMembers();
+      renderTable();
+      showToast('Se agregó una fila en blanco al final para firma manual.');
+    }
+
+    function toggleAllSelection(selectAll) {
+      members.forEach(m => m.selected = selectAll);
+      saveMembers();
+      renderTable();
+    }
+
+    function sortAlphabetically() {
+      members.sort((a, b) => {
+        if (a.isBlank && !b.isBlank) return 1;
+        if (!a.isBlank && b.isBlank) return -1;
+        const cmpPat = a.paterno.localeCompare(b.paterno, 'es', { sensitivity: 'base' });
+        if (cmpPat !== 0) return cmpPat;
+        const cmpMat = a.materno.localeCompare(b.materno, 'es', { sensitivity: 'base' });
+        if (cmpMat !== 0) return cmpMat;
+        return a.nombres.localeCompare(b.nombres, 'es', { sensitivity: 'base' });
+      });
+      saveMembers();
+      renderTable();
+      showToast('Nómina ordenada alfabéticamente (A-Z) por Apellido Paterno.');
+    }
+
+    function confirmRestoreDefault() {
+      document.getElementById('confirmBanner').classList.remove('hidden');
+    }
+
+    function closeConfirmBanner() {
+      document.getElementById('confirmBanner').classList.add('hidden');
+    }
+
+    function executeRestoreDefault() {
+      members = createInitialMembersList();
+      saveMembers();
+      renderTable();
+      closeConfirmBanner();
+      showToast('Se restauró la nómina original de 39 integrantes.');
+    }
+
+    function toggleOptionalColumns() {
+      showOptionalCols = !showOptionalCols;
+      persistSafe(STORAGE_KEYS.SHOW_OPTIONAL, String(showOptionalCols));
+      applyOptionalColsState();
+    }
+
+    function applyOptionalColsState() {
+      const sheet = document.getElementById('printableSheet');
+      const btn = document.getElementById('toggleOptionalColsBtn');
+      if (showOptionalCols) {
+        sheet.classList.remove('hide-optional-cols');
+        if (btn) btn.textContent = 'Ocultar Cargo';
+      } else {
+        sheet.classList.add('hide-optional-cols');
+        if (btn) btn.textContent = 'Mostrar Cargo';
+      }
+    }
+
+    function handleLogoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const dataUrl = e.target.result;
+        persistSafe(STORAGE_KEYS.LOGO, dataUrl);
+        applyCustomLogo(dataUrl);
+        showToast('Logotipo institucional cargado y guardado correctamente.');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function applyCustomLogo(dataUrl) {
+      const imgEl = document.getElementById('institutionalLogo');
+      const promptBox = document.getElementById('logoPlaceholderPrompt');
+      const resetBtn = document.getElementById('topResetLogoBtn');
+      if (promptBox) promptBox.style.display = 'none';
+      if (imgEl) {
+        imgEl.style.display = 'block';
+        imgEl.src = dataUrl;
+      }
+      if (resetBtn) resetBtn.classList.remove('hidden');
+    }
+
+    function loadCustomLogo() {
+      if (PRELOADED_SAVED_LOGO) {
+        applyCustomLogo(PRELOADED_SAVED_LOGO);
+        return;
+      }
+      try {
+        const savedLogo = localStorage.getItem(STORAGE_KEYS.LOGO);
+        if (savedLogo) applyCustomLogo(savedLogo);
+      } catch (e) {}
+    }
+
+    function resetLogoToOriginal() {
+      removeSafe(STORAGE_KEYS.LOGO);
+      const imgEl = document.getElementById('institutionalLogo');
+      const promptBox = document.getElementById('logoPlaceholderPrompt');
+      if (promptBox) promptBox.style.display = 'none';
+      if (imgEl) {
+        imgEl.style.display = 'block';
+        imgEl.onerror = function () { handleLogoLoadError(imgEl); };
+        imgEl.src = ORIGINAL_LOGO_SRC;
+      }
+      const resetBtn = document.getElementById('topResetLogoBtn');
+      if (resetBtn) resetBtn.classList.add('hidden');
+      document.getElementById('logoUploadInput').value = '';
+      showToast('Logotipo quitado.');
+    }
+
+    function formatDateSpanish(isoDate) {
+      if (!isoDate) return '';
+      const parts = isoDate.split('-');
+      if (parts.length !== 3) return isoDate;
+      const year = parseInt(parts[0], 10);
+      const monthIndex = parseInt(parts[1], 10) - 1;
+      const day = parseInt(parts[2], 10);
+      const months = [
+        'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+        'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
+      ];
+      if (monthIndex < 0 || monthIndex > 11) return isoDate;
+      return day + ' de ' + months[monthIndex] + ' de ' + year;
+    }
+
+    function autoResizeTextarea(el) {
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = el.scrollHeight + 'px';
+    }
+
+    function handleDateChange() {
+      const dateInput = document.getElementById('metaFechaInput');
+      const datePrint = document.getElementById('metaFechaPrint');
+      const yearBadge = document.getElementById('headerYearBadge');
+      const clearBtn = document.getElementById('clearFechaBtn');
+      if (dateInput && datePrint) {
+        datePrint.textContent = formatDateSpanish(dateInput.value);
+        if (dateInput.value) {
+          if (yearBadge) yearBadge.textContent = dateInput.value.split('-')[0];
+          if (clearBtn) clearBtn.classList.remove('hidden');
+        } else {
+          if (clearBtn) clearBtn.classList.add('hidden');
+        }
+      }
+    }
+
+    function clearDateField() {
+      const dateInput = document.getElementById('metaFechaInput');
+      if (dateInput) {
+        dateInput.value = '';
+        handleDateChange();
+      }
+    }
+
+    function updateRelatorFooter() {
+      const relatorEl = document.getElementById('metaRelator');
+      const footerRelatorEl = document.getElementById('footerRelatorName');
+      if (footerRelatorEl) {
+        footerRelatorEl.textContent = (relatorEl && relatorEl.value.trim()) ? relatorEl.value.trim() : 'Colegio Nuestra Señora de las Mercedes';
+      }
+    }
+
+    function applyPrefillMetadata() {
+      document.getElementById('headerSchoolName').textContent = (EVENT_PREFILL.schoolName || 'COLEGIO NUESTRA SEÑORA DE LAS MERCEDES').toUpperCase();
+      document.getElementById('headerCodeBadge').textContent = EVENT_PREFILL.codigo || 'NSM-CAP';
+      document.getElementById('headerYearBadge').textContent = EVENT_PREFILL.year || '2027';
+      document.getElementById('docTitleEditable').textContent = EVENT_PREFILL.docTitle;
+      document.getElementById('metaCharla').value = EVENT_PREFILL.charla || '';
+      document.getElementById('metaFechaInput').value = EVENT_PREFILL.fecha || '';
+      handleDateChange();
+      document.getElementById('metaHorario').value = EVENT_PREFILL.horario || '';
+      document.getElementById('metaRelator').value = EVENT_PREFILL.relator || '';
+      updateRelatorFooter();
+      document.getElementById('metaLugar').value = EVENT_PREFILL.lugar || '';
+      document.getElementById('studentCourseInput').value = EVENT_PREFILL.curso || '';
+      document.getElementById('metaCurso').value = EVENT_PREFILL.curso || '';
+      const objEl = document.getElementById('metaObjetivo');
+      objEl.value = EVENT_PREFILL.objetivo || '';
+      autoResizeTextarea(objEl);
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      const text = document.getElementById('toastText');
+      text.textContent = msg;
+      banner.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => banner.classList.add('hidden'), 3200);
+    }
+  <\/script>
+</body>
+</html>`;
+    }
+
+    function openActaForAction(actionId) {
+      const action = state.actions.find(a => a.id === actionId);
+      if (!action) return;
+
+      const htmlDoc = buildActaDocumentHTML(action);
+      const win = window.open('', '_blank');
+      if (win) {
+        win.document.open();
+        win.document.write(htmlDoc);
+        win.document.close();
+        win.focus();
+        showToast(`📝 Acta de Firmas generada para ${action.codigo}.`);
+      } else {
+        // Respaldo automático si el navegador bloqueó ventanas emergentes
+        const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `Acta_Firmas_${action.codigo}.html`;
+        link.click();
+        URL.revokeObjectURL(url);
+        showToast(`⬇️ Ventana emergente bloqueada: se descargó Acta_Firmas_${action.codigo}.html.`);
+      }
+    }
+
+    /**
+     * =========================================================================
      * MÓDULO 10: EVENT LISTENERS E INICIALIZACIÓN AUTOMÁTICA EN ARRANQUE
      * =========================================================================
      */
@@ -4460,7 +6738,7 @@ Entrega una breve explicación normativa (máximo 4 líneas) y luego el bloque \
 
       document.getElementById('btnDeduplicate').addEventListener('click', deduplicateActions);
       document.getElementById('btnCloudSync').addEventListener('click', () => syncFullStateToCloud(false));
-      document.getElementById('btnCalendarSync').addEventListener('click', syncToGoogleCalendar);
+      document.getElementById('btnCalendarSync').addEventListener('click', () => syncToGoogleCalendar(null));
 
       document.getElementById('btnSecretaria').addEventListener('click', () => {
         renderSecretariaRadar();
@@ -4474,6 +6752,67 @@ Entrega una breve explicación normativa (máximo 4 líneas) y luego el bloque \
       document.getElementById('btnAlfredPrepareDecember').addEventListener('click', orderAlfredPrepareDecemberDraft);
       document.getElementById('btnAlfredLoadDraft').addEventListener('click', loadAlfredDraftFromDrive);
 
+      // Event Listeners para Módulo 15 (Efemérides .JSON y Modificaciones Alfred)
+      document.getElementById('btnUploadEfemeridesJson').addEventListener('click', () => {
+        document.getElementById('efemeridesJsonFileInput').click();
+      });
+      document.getElementById('efemeridesJsonFileInput').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          document.getElementById('efemeridesJsonInput').value = text;
+          document.getElementById('efemeridesFileNameLabel').textContent = `Archivo cargado: ${file.name}`;
+          processEfemeridesAuto();
+        } catch (err) {
+          showToast('❌ No se pudo leer el archivo .json seleccionado.');
+        }
+        e.target.value = '';
+      });
+      document.getElementById('btnLoadSampleEfemeridesJson').addEventListener('click', () => {
+        document.getElementById('efemeridesJsonInput').value = JSON.stringify(SAMPLE_MINEDUC_EFEMERIDES_JSON, null, 2);
+        document.getElementById('efemeridesFileNameLabel').textContent = 'Ejemplo de formato cargado';
+        showToast('📋 Ejemplo de efemérides .JSON cargado. Presiona "Preparar Efemérides con Alfred".');
+      });
+      document.getElementById('btnClearEfemeridesJson').addEventListener('click', () => {
+        document.getElementById('efemeridesJsonInput').value = '';
+        document.getElementById('efemeridesFileNameLabel').textContent = '';
+        document.getElementById('efemeridesPreviewBox').classList.add('hidden');
+        state.pendingEfemerides = [];
+      });
+      document.getElementById('btnProcessEfemeridesAuto').addEventListener('click', processEfemeridesAuto);
+      document.getElementById('btnProcessEfemeridesAI').addEventListener('click', processEfemeridesAI);
+      document.getElementById('efemeridesPreviewList').addEventListener('change', (e) => {
+        const cb = e.target.closest('.efem-include-cb');
+        if (!cb) return;
+        const idx = parseInt(cb.dataset.efemIdx, 10);
+        if (state.pendingEfemerides[idx]) {
+          state.pendingEfemerides[idx].selected = cb.checked;
+        }
+      });
+      document.getElementById('btnAppendEfemeridesOnly').addEventListener('click', () => appendSelectedEfemerides(false));
+      document.getElementById('btnAppendEfemeridesAndCalendar').addEventListener('click', () => appendSelectedEfemerides(true));
+
+      document.querySelectorAll('[data-quick-prompt]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('copilotTask').value = 'reajustar_plan';
+          document.getElementById('copilotPrompt').value = btn.dataset.quickPrompt;
+          document.getElementById('copilotPrompt').focus();
+        });
+      });
+
+      document.getElementById('btnApplyModsOnly').addEventListener('click', () => applyModificationsToStateAndCalendar(false));
+      document.getElementById('btnApplyModsAndCalendar').addEventListener('click', () => applyModificationsToStateAndCalendar(true));
+
+      window.addEventListener('message', (e) => {
+        if (!e || !e.data) return;
+        if (e.data.type === 'PGCE_ACTA_SYNC' && e.data.key) {
+          try { localStorage.setItem(e.data.key, e.data.value); } catch (err) {}
+        } else if (e.data.type === 'PGCE_ACTA_REMOVE' && e.data.key) {
+          try { localStorage.removeItem(e.data.key); } catch (err) {}
+        }
+      });
+
       document.body.addEventListener('click', (e) => {
         const openTrigger = e.target.closest('[data-open-id]');
         if (openTrigger) {
@@ -4483,6 +6822,11 @@ Entrega una breve explicación normativa (máximo 4 líneas) y luego el bloque \
         const doneTrigger = e.target.closest('[data-mark-done-id]');
         if (doneTrigger) {
           markActionAsImplemented(doneTrigger.dataset.markDoneId);
+          return;
+        }
+        const actaTrigger = e.target.closest('[data-acta-id]');
+        if (actaTrigger) {
+          openActaForAction(actaTrigger.dataset.actaId);
         }
       });
 
@@ -4563,6 +6907,7 @@ Entrega una breve explicación normativa (máximo 4 líneas) y luego el bloque \
         copy.codigo = `${orig.codigo}-COPIA`;
         copy.nombre = `${orig.nombre} (Copia)`;
         copy.estado = 'Planificada';
+        copy.calendarEventId = '';
         copy.evidencias = [];
         copy.reprogramaciones = [];
         state.actions.push(copy);
@@ -4714,7 +7059,7 @@ Entrega una breve explicación normativa (máximo 4 líneas) y luego el bloque \
       document.getElementById('btnApplyAndSyncCalendar').addEventListener('click', async () => {
         if (!applyGeneratedBatchToState()) return;
         document.getElementById('copilotModal').close();
-        await syncToGoogleCalendar();
+        await syncToGoogleCalendar(null);
       });
 
       document.getElementById('btnAppendBatchPlan').addEventListener('click', () => {
@@ -4726,7 +7071,9 @@ Entrega una breve explicación normativa (máximo 4 líneas) y luego el bloque \
         const added = nonDuplicates.map((item, i) => normalizeActionShape({
           ...item,
           id: 'act-' + crypto.randomUUID(),
-          codigo: `PGCE-2027-${String(startIdx + i + 1).padStart(2, '0')}`,
+          codigo: item.codigo && !state.actions.some(a => a.codigo === item.codigo)
+            ? item.codigo
+            : `PGCE-2027-${String(startIdx + i + 1).padStart(2, '0')}`,
           estado: 'Planificada',
           reprogramaciones: [],
           evidencias: []
@@ -4734,7 +7081,7 @@ Entrega una breve explicación normativa (máximo 4 líneas) y luego el bloque \
         state.actions.push(...added);
         persistPlan();
         document.getElementById('copilotModal').close();
-        showToast(`✅ Se sumaron ${added.length} acciones nuevas.`);
+        showToast(`✅ Se sumaron ${added.length} acciones nuevas sin modificar las existentes.`);
       });
 
       document.getElementById('aiProvider').addEventListener('change', (e) => {
