@@ -5496,6 +5496,19 @@ Entrega una breve explicación normativa (máximo 4 líneas) y luego el bloque \
       line-height: 1.35;
     }
 
+    .editable-meta {
+      width: 100%;
+      min-height: 18px;
+      line-height: 1.38;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .editable-meta:empty::before {
+      content: attr(data-placeholder);
+      color: #94a3b8;
+      font-weight: 400;
+    }
+
     tr.row-excluded {
       opacity: 0.45;
       background-color: #f8fafc;
@@ -5597,6 +5610,9 @@ Entrega una breve explicación normativa (máximo 4 líneas) y luego el bloque \
       textarea::-webkit-input-placeholder {
         color: transparent !important;
         opacity: 0 !important;
+      }
+      .editable-meta:empty::before {
+        content: '' !important;
       }
 
       .meta-box {
@@ -5863,16 +5879,17 @@ Entrega una breve explicación normativa (máximo 4 líneas) y luego el bloque \
       <!-- BLOQUE DE METADATOS EDITABLES -->
       <div class="meta-box mt-3 mb-3.5 border border-slate-700 rounded-sm overflow-hidden text-xs">
         <div class="meta-row flex flex-col sm:flex-row border-b border-slate-700 bg-slate-50/70">
-          <div class="sm:w-44 px-2.5 py-2 font-bold uppercase text-[11px] text-slate-800 bg-slate-100 sm:border-r border-slate-700 flex items-center">
+          <div class="sm:w-44 px-2.5 py-1.5 font-bold uppercase text-[10.5px] text-slate-800 bg-slate-100 sm:border-r border-slate-700 flex items-center">
             Nombre de la Charla / Capacitación:
           </div>
           <div class="flex-1 px-2.5 py-1.5 flex items-center">
-            <input
-              type="text"
+            <div
               id="metaCharla"
-              placeholder="Escriba aquí el nombre de la charla o capacitación..."
-              class="w-full font-bold text-sm text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none bg-transparent"
-            />
+              contenteditable="true"
+              spellcheck="false"
+              data-placeholder="Escriba aquí el nombre de la charla o capacitación..."
+              class="editable-meta font-bold text-sm text-slate-900 focus:outline-none"
+            ></div>
           </div>
         </div>
 
@@ -5920,13 +5937,14 @@ Entrega una breve explicación normativa (máximo 4 líneas) y luego el bloque \
               Relator(a) / Responsable:
             </div>
             <div class="flex-1 px-2.5 py-1.5 flex items-center">
-              <input
-                type="text"
+              <div
                 id="metaRelator"
-                placeholder="Ej: Coordinación de Convivencia Escolar"
-                class="w-full text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none bg-transparent"
+                contenteditable="true"
+                spellcheck="false"
+                data-placeholder="Ej: Coordinación de Convivencia Escolar"
+                class="editable-meta text-xs font-medium text-slate-900 focus:outline-none"
                 oninput="updateRelatorFooter()"
-              />
+              ></div>
             </div>
           </div>
 
@@ -5935,12 +5953,13 @@ Entrega una breve explicación normativa (máximo 4 líneas) y luego el bloque \
               Lugar / Dependencia:
             </div>
             <div class="flex-1 px-2.5 py-1.5 flex items-center">
-              <input
-                type="text"
+              <div
                 id="metaLugar"
-                placeholder="Ej: Biblioteca / Sala de Profesores"
-                class="w-full text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none bg-transparent"
-              />
+                contenteditable="true"
+                spellcheck="false"
+                data-placeholder="Ej: Biblioteca / Sala de Profesores"
+                class="editable-meta text-xs font-medium text-slate-900 focus:outline-none"
+              ></div>
             </div>
           </div>
         </div>
@@ -5966,13 +5985,13 @@ Entrega una breve explicación normativa (máximo 4 líneas) y luego el bloque \
             Temática / Objetivo:
           </div>
           <div class="flex-1 px-2.5 py-1.5 flex items-center">
-            <textarea
+            <div
               id="metaObjetivo"
-              rows="1"
-              placeholder="Breve descripción de los contenidos o propósito de la jornada (opcional)..."
-              class="auto-textarea w-full text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none bg-transparent"
-              oninput="autoResizeTextarea(this)"
-            ></textarea>
+              contenteditable="true"
+              spellcheck="false"
+              data-placeholder="Breve descripción de los contenidos o propósito de la jornada (opcional)..."
+              class="editable-meta text-xs text-slate-900 focus:outline-none"
+            ></div>
           </div>
         </div>
       </div>
@@ -6653,7 +6672,8 @@ Entrega una breve explicación normativa (máximo 4 líneas) y luego el bloque \
     function syncRelatoresFromMeta(forceReset = false) {
       if (manualSignaturesOverride && !forceReset) return;
       const relatorEl = document.getElementById('metaRelator');
-      const names = parseRelatoresList(relatorEl ? relatorEl.value : '');
+      const rawRelator = relatorEl ? ('value' in relatorEl ? relatorEl.value : relatorEl.textContent) : '';
+      const names = parseRelatoresList(rawRelator);
       relatorSignatures = names.map((name, idx) => ({
         id: 'rel_' + idx + '_' + Date.now(),
         title: 'Firma Relator(a) / Responsable',
@@ -6760,18 +6780,16 @@ Entrega una breve explicación normativa (máximo 4 líneas) y luego el bloque \
       document.getElementById('headerCodeBadge').textContent = EVENT_PREFILL.codigo || 'NSM-CAP';
       document.getElementById('headerYearBadge').textContent = EVENT_PREFILL.year || '2027';
       document.getElementById('docTitleEditable').textContent = EVENT_PREFILL.docTitle;
-      document.getElementById('metaCharla').value = EVENT_PREFILL.charla || '';
+      document.getElementById('metaCharla').textContent = EVENT_PREFILL.charla || '';
       document.getElementById('metaFechaInput').value = EVENT_PREFILL.fecha || '';
       handleDateChange();
       document.getElementById('metaHorario').value = EVENT_PREFILL.horario || '';
-      document.getElementById('metaRelator').value = EVENT_PREFILL.relator || '';
+      document.getElementById('metaRelator').textContent = EVENT_PREFILL.relator || '';
       updateRelatorFooter();
-      document.getElementById('metaLugar').value = EVENT_PREFILL.lugar || '';
+      document.getElementById('metaLugar').textContent = EVENT_PREFILL.lugar || '';
       document.getElementById('studentCourseInput').value = EVENT_PREFILL.curso || '';
       document.getElementById('metaCurso').value = EVENT_PREFILL.curso || '';
-      const objEl = document.getElementById('metaObjetivo');
-      objEl.value = EVENT_PREFILL.objetivo || '';
-      autoResizeTextarea(objEl);
+      document.getElementById('metaObjetivo').textContent = EVENT_PREFILL.objetivo || '';
     }
 
     let toastTimeout = null;
