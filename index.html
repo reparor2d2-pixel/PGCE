@@ -5986,20 +5986,24 @@ Entrega una breve explicación normativa (máximo 4 líneas) y luego el bloque \
       </div>
 
       <!-- PIE DE FIRMA INSTITUCIONAL -->
-      <div class="signature-footer mt-10 pt-4">
-        <div class="grid grid-cols-2 gap-10 items-end">
-          <div class="text-center px-4">
-            <div class="border-b border-slate-900 h-12 mb-1.5"></div>
-            <p class="text-xs font-bold uppercase text-slate-900">Firma Responsable / Coordinación de Convivencia Escolar</p>
-            <p id="footerRelatorName" class="text-[10.5px] text-slate-600 mt-0.5">Colegio Nuestra Señora de las Mercedes</p>
-          </div>
-
-          <div class="text-center px-4">
-            <div class="border-b border-slate-900 h-12 mb-1.5"></div>
-            <p class="text-xs font-bold uppercase text-slate-900">Timbre Institucional / V°B° Dirección</p>
-            <p class="text-[10.5px] text-slate-600 mt-0.5">Quilpué — Chile</p>
+      <div class="signature-footer mt-8 pt-4">
+        <div class="no-print mb-3 flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs">
+          <span class="font-semibold text-slate-700">✍️ Firmas al pie del acta (puedes editar los nombres haciendo clic sobre ellos):</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="addRelatorSignatureBox()" class="px-2.5 py-1 bg-[#722437] hover:bg-[#8c2d44] text-white font-semibold rounded-md cursor-pointer">
+              + Agregar firma relator
+            </button>
+            <label class="inline-flex items-center gap-1.5 text-slate-700 font-medium cursor-pointer">
+              <input type="checkbox" id="toggleDireccionCheckbox" checked onchange="toggleDireccionSignatureBox(this.checked)" class="w-3.5 h-3.5 accent-[#722437]" />
+              <span>Incluir V°B° Dirección</span>
+            </label>
+            <button type="button" onclick="resetRelatoresFromMeta()" class="px-2 py-1 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 rounded-md cursor-pointer" title="Volver a generar las firmas según el campo Relator(a) / Responsable">
+              ↻ Sincronizar con Relator(a)
+            </button>
           </div>
         </div>
+
+        <div id="signatureFooterGrid" class="grid grid-cols-2 gap-10 items-end"></div>
 
         <div class="mt-4 pt-2 border-t border-slate-300 flex items-center justify-between text-[9.5px] text-slate-500">
           <span>Colegio Nuestra Señora de las Mercedes · Quilpué</span>
@@ -6070,6 +6074,9 @@ Entrega una breve explicación normativa (máximo 4 líneas) y luego el bloque \
     let members = [];
     let studentRows = [];
     let showOptionalCols = PRELOADED_SHOW_OPT !== false;
+    let relatorSignatures = [];
+    let includeDireccionBox = true;
+    let manualSignaturesOverride = false;
 
     function persistSafe(key, valStr) {
       try { localStorage.setItem(key, valStr); } catch (e) {}
@@ -6621,12 +6628,131 @@ Entrega una breve explicación normativa (máximo 4 líneas) y luego el bloque \
       }
     }
 
-    function updateRelatorFooter() {
+    function parseRelatoresList(rawStr) {
+      const txt = String(rawStr || '').trim();
+      if (!txt) return ['Coordinación de Convivencia Escolar'];
+      const parts = txt
+        .split(/[,;]/)
+        .reduce((acc, s) => acc.concat(s.split(' / ')), [])
+        .reduce((acc, s) => acc.concat(s.split(' y ')), [])
+        .reduce((acc, s) => acc.concat(s.split(' Y ')), [])
+        .reduce((acc, s) => acc.concat(s.split(' e ')), [])
+        .map(s => s.trim())
+        .filter(Boolean);
+      return parts.length > 0 ? parts : ['Coordinación de Convivencia Escolar'];
+    }
+
+    function escapeFooterHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function syncRelatoresFromMeta(forceReset = false) {
+      if (manualSignaturesOverride && !forceReset) return;
       const relatorEl = document.getElementById('metaRelator');
-      const footerRelatorEl = document.getElementById('footerRelatorName');
-      if (footerRelatorEl) {
-        footerRelatorEl.textContent = (relatorEl && relatorEl.value.trim()) ? relatorEl.value.trim() : 'Colegio Nuestra Señora de las Mercedes';
+      const names = parseRelatoresList(relatorEl ? relatorEl.value : '');
+      relatorSignatures = names.map((name, idx) => ({
+        id: 'rel_' + idx + '_' + Date.now(),
+        title: 'Firma Relator(a) / Responsable',
+        subtitle: name
+      }));
+      renderSignatureFooter();
+    }
+
+    function updateRelatorFooter() {
+      syncRelatoresFromMeta(false);
+    }
+
+    function resetRelatoresFromMeta() {
+      manualSignaturesOverride = false;
+      syncRelatoresFromMeta(true);
+      showToast('Firmas sincronizadas con el campo Relator(a) / Responsable.');
+    }
+
+    function addRelatorSignatureBox() {
+      manualSignaturesOverride = true;
+      relatorSignatures.push({
+        id: 'rel_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        title: 'Firma Relator(a) / Responsable',
+        subtitle: 'Nombre / Cargo Relator ' + (relatorSignatures.length + 1)
+      });
+      renderSignatureFooter();
+      showToast('Se agregó un espacio adicional de firma para relator.');
+    }
+
+    function removeRelatorSignatureBox(idx) {
+      if (relatorSignatures.length <= 1 && !includeDireccionBox) return;
+      manualSignaturesOverride = true;
+      relatorSignatures.splice(idx, 1);
+      renderSignatureFooter();
+    }
+
+    function toggleDireccionSignatureBox(checked) {
+      includeDireccionBox = Boolean(checked);
+      if (!includeDireccionBox && relatorSignatures.length === 0) {
+        relatorSignatures.push({
+          id: 'rel_' + Date.now(),
+          title: 'Firma Relator(a) / Responsable',
+          subtitle: 'Coordinación de Convivencia Escolar'
+        });
       }
+      renderSignatureFooter();
+    }
+
+    function renderSignatureFooter() {
+      const grid = document.getElementById('signatureFooterGrid');
+      if (!grid) return;
+
+      const totalBoxes = relatorSignatures.length + (includeDireccionBox ? 1 : 0);
+      let gridClass = 'grid gap-y-5 items-end ';
+      if (totalBoxes <= 1) {
+        gridClass += 'grid-cols-1 max-w-xs mx-auto gap-x-6';
+      } else if (totalBoxes === 2) {
+        gridClass += 'grid-cols-2 gap-x-10';
+      } else if (totalBoxes === 3) {
+        gridClass += 'grid-cols-3 gap-x-5';
+      } else if (totalBoxes === 4) {
+        gridClass += 'grid-cols-2 gap-x-10';
+      } else {
+        gridClass += 'grid-cols-3 gap-x-5';
+      }
+      grid.className = gridClass;
+
+      const compactText = totalBoxes >= 3;
+      const titleClass = compactText
+        ? 'text-[10.5px] font-bold uppercase text-slate-900 leading-tight px-1 rounded'
+        : 'text-xs font-bold uppercase text-slate-900 leading-tight px-1 rounded';
+      const subClass = compactText
+        ? 'text-[9.5px] text-slate-600 mt-0.5 leading-tight px-1 rounded'
+        : 'text-[10.5px] text-slate-600 mt-0.5 leading-tight px-1 rounded';
+
+      let html = '';
+      relatorSignatures.forEach((sig, idx) => {
+        const canDelete = totalBoxes > 1;
+        html += \`
+          <div class="relative text-center px-2">
+            \${canDelete ? \`<button type="button" onclick="removeRelatorSignatureBox(\${idx})" title="Quitar esta firma" class="no-print absolute top-0 right-0 text-slate-400 hover:text-rose-600 font-bold text-sm leading-none px-1 cursor-pointer">&times;</button>\` : ''}
+            <div class="border-b border-slate-900 h-11 mb-1.5"></div>
+            <p contenteditable="true" spellcheck="false" onblur="manualSignaturesOverride = true; relatorSignatures[\${idx}].title = this.textContent.trim();" class="\${titleClass}">\${escapeFooterHtml(sig.title)}</p>
+            <p contenteditable="true" spellcheck="false" onblur="manualSignaturesOverride = true; relatorSignatures[\${idx}].subtitle = this.textContent.trim();" class="\${subClass}">\${escapeFooterHtml(sig.subtitle)}</p>
+          </div>
+        \`;
+      });
+
+      if (includeDireccionBox) {
+        html += \`
+          <div class="relative text-center px-2">
+            <div class="border-b border-slate-900 h-11 mb-1.5"></div>
+            <p contenteditable="true" spellcheck="false" class="\${titleClass}">Timbre Institucional / V°B° Dirección</p>
+            <p contenteditable="true" spellcheck="false" class="\${subClass}">Quilpué — Chile</p>
+          </div>
+        \`;
+      }
+
+      grid.innerHTML = html;
     }
 
     function applyPrefillMetadata() {
