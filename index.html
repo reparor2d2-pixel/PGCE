@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es" data-theme="light">
 <head>
@@ -447,7 +448,7 @@
       <div class="brand-text">
         <h1>
           PGCE Audit Pro 2027
-          <span class="badge-normativa">v12.0 • Matriz 7 Ejes & Cloud Auto-Sync</span>
+          <span class="badge-normativa">v12.2 • Matriz 7 Ejes, Efemérides & Actas</span>
           <span id="cloudStatusBadge" class="badge-cloud" title="Estado de sincronización automática multi-dispositivo con Google Drive">💾 Local</span>
         </h1>
         <p id="schoolSubtitle">Colegio Particular Subvencionado Nuestra Señora de las Mercedes • PGCE 2027 (Ley 21.809)</p>
@@ -5644,7 +5645,7 @@ Entrega una breve explicación normativa (máximo 4 líneas) y luego el bloque \
         <div class="w-3 h-8 rounded-full bg-[#722437] border border-white/40"></div>
         <div>
           <h1 class="text-sm sm:text-base font-bold tracking-tight">Generador de Actas de Firmas — Colegio NSM Quilpué</h1>
-          <p class="text-xs text-slate-300">Datos precargados desde PGCE 2027 • Elige Docentes/Funcionarios o Estudiantes y presiona Imprimir</p>
+          <p class="text-xs text-slate-300">Versión compacta (multi-firmas y estudiantes) • Datos precargados desde PGCE 2027</p>
         </div>
       </div>
 
@@ -6789,7 +6790,7 @@ Entrega una breve explicación normativa (máximo 4 líneas) y luego el bloque \
       document.getElementById('metaLugar').textContent = EVENT_PREFILL.lugar || '';
       document.getElementById('studentCourseInput').value = EVENT_PREFILL.curso || '';
       document.getElementById('metaCurso').value = EVENT_PREFILL.curso || '';
-      document.getElementById('metaObjetivo').textContent = EVENT_PREFILL.objetivo || '';
+      document.getElementById('metaObjetivo').textContent = (EVENT_PREFILL.objetivo || '').trim();
     }
 
     let toastTimeout = null;
