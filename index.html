@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es" data-theme="light">
 <head>
@@ -291,7 +290,12 @@
     }
     .gantt-header { background: var(--bg-subtle); font-weight: 700; color: var(--text-muted); }
     .gantt-label { justify-content: flex-start; padding-left: 0.65rem; font-weight: 600; }
-    .gantt-bar { width: 100%; height: 20px; border-radius: 4px; background: var(--primary); opacity: 0.9; cursor: pointer; }
+    .gantt-bar {
+      width: 100%; height: 22px; border-radius: 4px; background: var(--primary); opacity: 0.95; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: #ffffff; font-size: 0.68rem; font-weight: 700; letter-spacing: -0.01em;
+      white-space: nowrap; overflow: hidden; padding: 0 3px;
+    }
     .gantt-bar.done { background: var(--success); }
     .gantt-bar.warn { background: var(--danger); }
     .gantt-bar.perm { background: linear-gradient(90deg, #6d28d9, #2563eb); }
@@ -435,7 +439,7 @@
       table { font-size: 10px !important; }
       th, td { border: 1px solid #cbd5e1 !important; padding: 5px !important; }
       .gantt-grid { min-width: 100% !important; }
-      .gantt-bar { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .gantt-bar { -webkit-print-color-adjust: exact; print-color-adjust: exact; color: #ffffff !important; font-size: 9px !important; }
     }
   </style>
 </head>
@@ -2759,6 +2763,30 @@
       }).join('');
     }
 
+    function getGanttBarLabel(action, monthNum) {
+      const startParts = (action.fechaInicio || '2027-03-01').split('-');
+      const endParts = (action.fechaTermino || action.fechaInicio || '2027-03-01').split('-');
+      const sM = parseInt(startParts[1], 10) || 3;
+      const eM = parseInt(endParts[1], 10) || sM;
+      const dStart = (startParts[2] || '01').padStart(2, '0');
+      const dEnd = (endParts[2] || dStart).padStart(2, '0');
+      const mmStart = String(sM).padStart(2, '0');
+      const mmEnd = String(eM).padStart(2, '0');
+
+      if (action.tipoProgramacion === 'permanente') {
+        if (monthNum === sM) return `Desde ${dStart}/${mmStart}`;
+        if (monthNum === eM) return `Hasta ${dEnd}/${mmEnd}`;
+        return 'Continua';
+      }
+
+      if (sM === eM) {
+        return dStart === dEnd ? `${dStart}/${mmStart}` : `${dStart}–${dEnd}/${mmStart}`;
+      }
+      if (monthNum === sM) return `${dStart}/${mmStart} →`;
+      if (monthNum === eM) return `→ ${dEnd}/${mmEnd}`;
+      return 'En curso';
+    }
+
     function renderGantt() {
       const grid = document.getElementById('ganttGrid');
       const months = ['Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
@@ -2782,8 +2810,9 @@
 
         for (let m = 3; m <= 12; m++) {
           const active = m >= startMonth && m <= endMonth;
+          const barLabel = active ? getGanttBarLabel(a, m) : '';
           html += `<div class="gantt-cell">
-            ${active ? `<div class="gantt-bar ${barClass}" data-open-id="${escapeHTML(a.id)}" data-open-tab="ficha" title="${escapeHTML(a.nombre)} (${formatScheduleDisplay(a)})"></div>` : ''}
+            ${active ? `<div class="gantt-bar ${barClass}" data-open-id="${escapeHTML(a.id)}" data-open-tab="ficha" title="${escapeHTML(a.nombre)} (${formatScheduleDisplay(a)})">${escapeHTML(barLabel)}</div>` : ''}
           </div>`;
         }
       });
@@ -3065,7 +3094,7 @@
       const headerH = 95;
       const footerH = 42;
       const leftColW = 380;
-      const monthW = 74;
+      const monthW = 78;
       const months = ['Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
       const width = leftColW + months.length * monthW + 40;
       const height = headerH + (list.length + 1) * rowH + footerH;
@@ -3130,7 +3159,13 @@
           ctx.strokeRect(x, y, monthW, rowH);
           if (m >= sM && m <= eM) {
             ctx.fillStyle = brecha ? '#dc2626' : a.estado === 'Implementada' ? '#16a34a' : isPerm ? '#6d28d9' : '#2563eb';
-            ctx.fillRect(x + 6, y + 9, monthW - 12, rowH - 18);
+            ctx.fillRect(x + 4, y + 8, monthW - 8, rowH - 16);
+            const barLabel = getGanttBarLabel(a, m);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 10px system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(barLabel, x + monthW / 2, y + 23);
+            ctx.textAlign = 'left';
           }
         }
       });
